@@ -37,7 +37,7 @@ export const fromJref = (jref, url, options = {}) => {
     url: documentUrl,
     anchors: {}
   });
-  return { document, errors };
+  return { document, errors, warnings: result.warnings };
 };
 
 /** @type typeof API.jrefSyntaxErrorMessage */

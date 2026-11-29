@@ -1,7 +1,7 @@
 import { map } from "@hyperjump/pact";
 import { parseJson } from "./json-parser.js";
 
-export { jsonSyntaxErrorMessage } from "./json-parser.js";
+export { jsonSyntaxErrorMessage, jsonWarningMessage } from "./json-parser.js";
 import { relativeFileUrl } from "../file-urls.js";
 import { codedError } from "./coded-error.js";
 import { appendToLocation } from "./location.js";
@@ -27,7 +27,7 @@ import { isJsonPointer } from "./json-pointer-syntax.js";
 /** @type typeof API.fromJson */
 export const fromJson = (json, url, options = {}) => {
   const documentUrl = parseDocumentUrl(url);
-  const { status, node, errors, comments } = parseJson(json, documentUrl, options);
+  const { status, node, errors, warnings, comments } = parseJson(json, documentUrl, options);
 
   // The status is what decides the type of the children, which is checked
   // by the tests rather than the type system
@@ -38,7 +38,7 @@ export const fromJson = (json, url, options = {}) => {
     comments: comments,
     url: documentUrl
   });
-  return { document, errors };
+  return { document, errors, warnings };
 };
 
 // A function's return type isn't inferred as a type predicate, so the

@@ -15,7 +15,7 @@ import { appendToLocation } from "./location.js";
  *   JsonPropertyNode,
  *   JsonTolerantNode
  * } from "./jsonast.d.ts"
- * @import { JsonOptions, JsonSyntaxError, JsonSyntaxErrorCode } from "./jsonast-util.d.ts"
+ * @import { JsonOptions, JsonSyntaxError, JsonSyntaxErrorCode, JsonWarning } from "./jsonast-util.d.ts"
  * @import * as API from "./jsonast-util.d.ts"
  */
 
@@ -35,6 +35,7 @@ import { appendToLocation } from "./location.js";
  *   status: JsonParseStatus,
  *   node: JsonValueNode,
  *   errors: JsonSyntaxError[],
+ *   warnings: JsonWarning[],
  *   comments: JsonCommentNode[]
  * }} ParsedJson
  */
@@ -94,6 +95,13 @@ const KEY_STARTS = new Set(["string", "number", "true", "false", "null", "unknow
 /** @type typeof API.jsonSyntaxErrorMessage */
 export const jsonSyntaxErrorMessage = (error) => MESSAGES[error.ruleId](error.actual);
 
+/** @type typeof API.jsonWarningMessage */
+export const jsonWarningMessage = (warning) => `'${warning.actual}' is a property of this object more than once`;
+
+// An object with this many properties or fewer has its names compared with
+// each other, which is quicker than a set for them
+const FEW_PROPERTIES = 8;
+
 /**
  * Parse JSON text into a JSON AST, recovering from syntax errors wherever
  * possible. Every error found is returned along with the best-effort AST.
@@ -107,6 +115,9 @@ export const jsonSyntaxErrorMessage = (error) => MESSAGES[error.ruleId](error.ac
 export const parseJson = (text, url, options = {}, onObject) => {
   /** @type SyntaxError[] */
   const errors = [];
+
+  /** @type JsonWarning[] */
+  const warnings = [];
 
   /** @type JsonCommentNode[] */
   const comments = [];
@@ -554,9 +565,51 @@ export const parseJson = (text, url, options = {}, onObject) => {
     return parseInvalid(nodeLocation);
   };
 
+  /**
+   * A warning for each property whose name an earlier property of the
+   * object has. RFC 8259 says names should be unique, and that what a
+   * reader does when they aren't is unpredictable.
+   *
+   * @type (properties: JsonPropertyNode<{ type: "json" }, JsonErrorNode>[]) => void
+   */
+  const warnDuplicateNames = (properties) => {
+    if (properties.length <= FEW_PROPERTIES) {
+      for (let index = 1; index < properties.length; index++) {
+        const nameNode = properties[index].children[0];
+        for (let earlier = 0; earlier < index; earlier++) {
+          if (properties[earlier].children[0].value === nameNode.value) {
+            warnDuplicateName(nameNode);
+            break;
+          }
+        }
+      }
+      return;
+    }
+
+    /** @type Set<string> */
+    const names = new Set();
+    for (let index = 0; index < properties.length; index++) {
+      const nameNode = properties[index].children[0];
+      if (names.size === names.add(nameNode.value).size) {
+        warnDuplicateName(nameNode);
+      }
+    }
+  };
+
+  /** @type (nameNode: JsonPropertyNameNode) => void */
+  const warnDuplicateName = (nameNode) => {
+    warnings.push({
+      source: "json",
+      ruleId: "duplicate-property-name",
+      place: /** @type Position */ (nameNode.position),
+      actual: nameNode.value
+    });
+  };
+
   /** @type (jsonType: "object" | "array", containerLocation: string, isArrayItem: boolean) => JsonTolerantNode */
   const parseContainer = (jsonType, containerLocation, isArrayItem) => {
     depth++;
+    const warningsBefore = warnings.length;
     const startPoint = point(token.offset);
     const closer = jsonType === "object" ? "}" : "]";
     next();
@@ -650,6 +703,14 @@ export const parseJson = (text, url, options = {}, onObject) => {
       location: containerLocation,
       position: containerPosition
     });
+    if (jsonType === "object" && children.length > 1) {
+      warnDuplicateNames(/** @type JsonPropertyNode<{ type: "json" }, JsonErrorNode>[] */ (children));
+    }
+    // It or something in it has a name more than once, so whoever needs to
+    // know can find where without reading the whole tree
+    if (warnings.length > warningsBefore) {
+      /** @type {{ duplicateNames?: true }} */ (container).duplicateNames = true;
+    }
     if (jsonType === "object" && onObject) {
       onObject(/** @type JsonTolerantObjectNode */ (container));
     }
@@ -751,7 +812,7 @@ export const parseJson = (text, url, options = {}, onObject) => {
   /** @type JsonParseStatus */
   const status = syntaxErrors.length === 0 ? "success" : failed ? "failure" : "recovered";
 
-  return { status, node, errors: syntaxErrors, comments };
+  return { status, node, errors: syntaxErrors, warnings, comments };
 };
 
 /** @type (text: string, offset: number) => number */

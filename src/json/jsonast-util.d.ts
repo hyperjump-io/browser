@@ -57,7 +57,38 @@ export type JsonOptions = {
 export type JsonParseResult<D, E = JsonSyntaxError> = {
   document: D;
   errors: E[];
+
+  /**
+   * What's allowed but probably a mistake, in document order. They don't
+   * change the document's status.
+   */
+  warnings: JsonWarning[];
 };
+
+/**
+ * Something the parser found that JSON allows and that's probably a
+ * mistake. It's plain data. Use {@link jsonWarningMessage} to describe it.
+ *
+ * `duplicate-property-name` is a property whose name an earlier property of
+ * its object has. RFC 8259 says names should be unique, and readers
+ * disagree about which one counts: `JSON.parse` and {@link jsonValue} take
+ * the last, and {@link jsonStep} fails. `place` is the later name, and
+ * `actual` is the name. The object, and every array and object it's in,
+ * has `duplicateNames: true`.
+ */
+export type JsonWarning = {
+  source: "json";
+  ruleId: "duplicate-property-name";
+
+  /** The span of text the warning is about */
+  place: Position;
+
+  /** The property name */
+  actual: string;
+};
+
+/** A description of a warning for people */
+export const jsonWarningMessage: (warning: JsonWarning) => string;
 
 /**
  * A syntax error found by the parser. It's plain data. Use

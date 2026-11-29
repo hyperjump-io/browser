@@ -105,6 +105,37 @@ To follow the references in a document you parsed, pass it to the `jref`
 functions. For more information, see
 [Read a tree you parsed](references.md#read-a-tree-you-parsed).
 
+### Duplicate property names
+
+*Coming soon*
+
+JSON allows an object to have the same property name more than once, but
+readers disagree about what it means. `JSON.parse` and `jsonValue` use the
+last one. `jsonStep` and `jsonPointerGet` fail. It's usually a mistake, so
+`fromJson` returns a warning for each property whose name an earlier one
+has. Warnings don't change the document's `status`:
+
+```typescript
+import { fromJson, jsonWarningMessage } from "@hyperjump/browser";
+
+const json = `{ "a": 1, "a": 2 }`;
+const { document, warnings } = fromJson(json, "https://example.com/doc");
+document.status; // "success"
+
+const [warning] = warnings;
+warning.ruleId; // "duplicate-property-name"
+warning.actual; // "a"
+warning.place.start; // { line: 1, column: 11, offset: 10 }
+jsonWarningMessage(warning); // "'a' is a property of this object more than once"
+```
+
+The AST keeps every property. An object with a duplicate has
+`duplicateNames: true`, and so does every object and array it's in. Code
+that has to treat duplicates a certain way can check the root and follow
+the nodes that have it, without reading the whole tree. `fromJref` returns
+the same warnings, and `rejsonParse` and `jrefParse` add them to the file
+as messages that aren't fatal.
+
 ## Read the AST
 
 Each node has a `jsonType`, a `location`, and a `position`. The `location` is a

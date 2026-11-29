@@ -44,6 +44,28 @@ export const reportSyntaxErrors = (file, errors, message, status, accept = "succ
 };
 
 /**
+ * Add every warning to a file as a message that isn't fatal
+ *
+ * @type <W extends ParserError>(file: VFile, warnings: W[], message: (warning: W) => string) => void
+ */
+export const reportWarnings = (file, warnings, message) => {
+  if (warnings.length === 0) {
+    return;
+  }
+
+  withoutStackTraces(() => {
+    for (const warning of warnings) {
+      const fileMessage = file.message(message(warning), {
+        place: warning.place,
+        ruleId: warning.ruleId,
+        source: warning.source
+      });
+      fileMessage.actual = warning.actual;
+    }
+  });
+};
+
+/**
  * Run `fn` without capturing stack traces for any errors it creates.
  *
  * A VFileMessage is an Error, so creating one captures a stack trace. For a

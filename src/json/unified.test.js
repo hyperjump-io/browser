@@ -124,6 +124,16 @@ describe("rejson processor", () => {
     expect(property(document.children[0], 0).children[1]).toMatchObject({ type: "json-missing" });
   });
 
+  test("a duplicate property name is a message that isn't fatal", () => {
+    for (const processor of [rejson, jref]) {
+      const file = processor.processSync(withPath(`{ "a": 1, "a": 2 }`));
+
+      expect(file.messages.map((message) => [message.source, message.ruleId, message.reason, message.fatal, message.column])).to.eql([
+        ["json", "duplicate-property-name", "'a' is a property of this object more than once", false, 11]
+      ]);
+    }
+  });
+
   test("a valid document has no messages", () => {
     const file = rejson.processSync(withPath(`{ "a": 1 }`));
 

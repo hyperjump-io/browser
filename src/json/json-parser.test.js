@@ -2,6 +2,7 @@ import { describe, test, expect } from "vitest";
 import {
   fromJson,
   jsonSyntaxErrorMessage,
+  jsonWarningMessage,
   jsonArrayIter,
   jsonObjectEntries,
   jsonObjectHas,
@@ -1105,6 +1106,64 @@ describe("a container where a property name is expected", () => {
     const { root } = parse(`{ "a": { "b": 1, { "c": 2 } ]`);
 
     expect(propertyNames(property(root, 0).children[1])).toEqual(["b", ""]);
+  });
+});
+
+describe("duplicate property names", () => {
+  /** @type (json: string) => [string, number | undefined][] */
+  const warned = (json) => fromJson(json, url).warnings.map((warning) => [warning.actual, warning.place.start.offset]);
+
+  test("a name an earlier property has is a warning, where the later name is", () => {
+    const { document, errors, warnings } = fromJson(`{ "a": 1, "b": 2, "a": 3 }`, url);
+
+    expect(errors).to.eql([]);
+    expect(document.status).to.equal("success");
+    expect(warnings).to.eql([{
+      source: "json",
+      ruleId: "duplicate-property-name",
+      place: { start: { line: 1, column: 19, offset: 18 }, end: { line: 1, column: 22, offset: 21 } },
+      actual: "a"
+    }]);
+    expect(jsonWarningMessage(warnings[0])).to.equal("'a' is a property of this object more than once");
+  });
+
+  test("each later one is a warning", () => {
+    expect(warned(`{ "a": 1, "a": 2, "b": 3, "a": 4, "b": 5 }`)).to.eql([["a", 10], ["a", 26], ["b", 34]]);
+  });
+
+  test("in an object with many properties", () => {
+    const properties = Array.from({ length: 20 }, (_, index) => `"p${index}": ${index}`);
+    const json = `{ ${[...properties, `"p3": 0`, `"__proto__": 1`, `"__proto__": 2`].join(", ")} }`;
+
+    expect(warned(json).map(([name]) => name)).to.eql(["p3", "__proto__"]);
+  });
+
+  test("names are compared as they're read, not as they're written", () => {
+    expect(warned(`{ "a": 1, "\u0061": 2 }`)).to.eql([["a", 10]]);
+  });
+
+  test("the same name in different objects isn't one", () => {
+    expect(warned(`{ "a": { "a": 1 }, "b": [{ "a": 1 }, { "a": 2 }] }`)).to.eql([]);
+  });
+
+  test("the object and what it's in say there's one", () => {
+    const root = /** @type any */ (tree(`{ "a": [{ "b": 1 }, { "c": 1, "c": 2 }], "d": { "e": 1 } }`));
+    const [first, second] = root.children[0].children[1].children;
+
+    expect(root.duplicateNames).to.equal(true);
+    expect(root.children[0].children[1].duplicateNames).to.equal(true);
+    expect(second.duplicateNames).to.equal(true);
+    expect("duplicateNames" in first).to.equal(false);
+    expect("duplicateNames" in root.children[1].children[1]).to.equal(false);
+  });
+
+  test("a document without one says nothing", () => {
+    expect(fromJson(`{ "a": 1, "b": [{ "a": 1 }] }`, url).warnings).to.eql([]);
+    expect("duplicateNames" in tree(`{ "a": 1, "b": [{ "a": 1 }] }`)).to.equal(false);
+  });
+
+  test("fromJref warns too", () => {
+    expect(fromJref(`{ "a": 1, "a": 2 }`, url).warnings.map((warning) => warning.actual)).to.eql(["a"]);
   });
 });
 

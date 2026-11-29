@@ -41,6 +41,9 @@ export type JsonArrayNode<A, X = never, P = unknown> = {
   jsonType: "array";
   children: (JsonNode<A, X, P> | X)[];
   location: string;
+
+  /** Whether an object in the array has a property name more than once */
+  duplicateNames?: true;
   data?: Data;
   position?: Position;
 };
@@ -65,6 +68,12 @@ export type JsonObjectNode<A, X = never, P = unknown> = {
   jsonType: "object";
   children: JsonPropertyNode<A, X, P>[];
   location: string;
+
+  /**
+   * Whether the object, or an object in it, has a property name more than
+   * once. The parser sets it, so it's only on a tree from text.
+   */
+  duplicateNames?: true;
   data?: Data;
   position?: Position;
 };

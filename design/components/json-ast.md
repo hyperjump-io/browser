@@ -64,6 +64,30 @@ reading the intent, like a trailing comma), or `failure`.
   array. An object with keys like those is a dictionary, and scanning took
   twice as long.
 
+- A property whose name an earlier property of its object has is a
+  warning (`duplicate-property-name`), not an error. RFC 8259 allows it and
+  says what a reader does is unpredictable: `JSON.parse` and `jsonValue`
+  take the last, and `jsonStep` fails. Warnings are returned next to the
+  errors and don't change the status, because the tree has everything
+  that was written.
+  - An error was rejected. Every error makes a document `recovered`, and
+    an application that accepts only `success` would refuse text that
+    `JSON.parse` reads.
+  - Dropping the earlier properties was rejected. The tree is what was
+    written, and an editor needs both to show which one is extra.
+- The object with the duplicate, and every array and object it's in, has
+  `duplicateNames: true`. What a reader does about duplicates is its own
+  choice, and it needs to know whether there are any without reading the
+  whole tree: scanning a tree for them took 35–157% as long as validating
+  it against a schema. From the root, only the marked nodes lead to one.
+  The parser knows as it finishes each container, because it counts the
+  warnings.
+  - Names are compared with each other in an object with 8 properties or
+    fewer, and with a set in a bigger one. Parsing takes 1.01–1.04 times
+    as long with the check.
+  - A mark only on the object was rejected. Finding it would still mean
+    reading the whole tree.
+
 ## Transforming
 
 - The AST is what an application transforms, after parsing and before
