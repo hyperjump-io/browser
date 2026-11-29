@@ -107,7 +107,7 @@ functions. For more information, see
 
 ### Duplicate property names
 
-*Coming soon*
+*Added in v2.1.0*
 
 JSON allows an object to have the same property name more than once, but
 readers disagree about what it means. `JSON.parse` and `jsonValue` use the
