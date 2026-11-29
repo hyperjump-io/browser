@@ -189,6 +189,12 @@ pipeline. For more information, see [Parse JSON and JRef](parsing.md).
 `fromJref` never throws. It returns the syntax errors it found next to the
 document, and the document's `status` says how parsing went.
 
+v1 ignored a reference's properties other than `$ref`, and an object whose
+`$ref` wasn't a string was an ordinary object. In v2, every object with a
+`$ref` is a reference, as the JRef specification says, and either one is an
+error. Move a property that's next to a `$ref` into the document that the
+reference refers to, or into an object that has the reference as a value.
+
 ## What's new
 
 - Requests go through a stack of layers, like an

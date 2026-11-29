@@ -12,9 +12,10 @@ import type { JrefDocumentNode } from "./jref-ast.d.ts";
  * References are resolved against `url`, the document's URL.
  *
  * Nothing in the document makes it throw. The result works the same way as
- * the result of `fromJson`. A `$ref` that isn't a valid reference is a
- * {@link JrefSyntaxError}, and its object is a `JrefInvalidReferenceNode`,
- * so the status is `failure`.
+ * the result of `fromJson`. Every object with a `$ref` is a reference. One
+ * that isn't valid, like one whose `$ref` isn't a string or one with another
+ * property, is a {@link JrefSyntaxError}, and its object is a
+ * `JrefInvalidReferenceNode`, so the status is `failure`.
  *
  * @throws {TypeError} If `url` isn't a URL or has a fragment. It's the
  *   caller's mistake, not the document's.
@@ -43,6 +44,34 @@ export type JrefSyntaxError = {
 
   /** The `$ref`'s value */
   actual: string;
+} | {
+  source: "jref";
+
+  /**
+   * `unknown-reference-property`: a property of a reference other than
+   * `$ref`. JRef doesn't define any.
+   */
+  ruleId: "unknown-reference-property";
+
+  /** The span of the property's name */
+  place: Position;
+
+  /** The property's name */
+  actual: string;
+} | {
+  source: "jref";
+
+  /**
+   * `non-string-reference`: a `$ref` whose value isn't a string, like
+   * `{ "$ref": 42 }`
+   */
+  ruleId: "non-string-reference";
+
+  /** The span of the `$ref`'s value */
+  place: Position;
+
+  /** It isn't a string, so it's found by `place` */
+  actual?: undefined;
 } | {
   source: "jref";
 

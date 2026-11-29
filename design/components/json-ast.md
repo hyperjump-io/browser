@@ -95,8 +95,8 @@ reading the intent, like a trailing comma), or `failure`.
   - A reviver and a replacer, like `JSON.parse`'s, were rejected. They're
     for values that can't be changed after they're built, and typing a
     reviver means typing a fold.
-- `fromJref` makes each object with a string `$ref` a reference as the
-  parser makes the object. The parser tells it of each one, inner ones
+- `fromJref` makes each object with a `$ref` a reference as the parser
+  makes the object. The parser tells it of each one, inner ones
   first, and doesn't use what it returns, so it's an event and not a
   reviver, and it isn't exported. `fromJref` takes about as long as
   `fromJson`, and the event costs `fromJson` nothing measurable.
@@ -108,6 +108,19 @@ reading the intent, like a trailing comma), or `failure`.
   `urn:example:a`, makes its object an `invalid-reference`, with a
   `JrefSyntaxError`, and the status `failure`. So every reference in a
   `success` or `recovered` tree can be followed.
+- An object with a `$ref` that isn't a string, like `{ "$ref": 42 }`, is
+  a `non-string-reference`, and each property of a reference other than
+  `$ref` is an `unknown-reference-property`. Both make the object an
+  `invalid-reference`. The JRef spec says every object with a `$ref` is a
+  reference, and leaves what other properties do undefined. JRef defines
+  none, so an error keeps a document from depending on what one means.
+  - Ignoring other properties, as the JSON Reference drafts and v1 do, was
+    rejected. A document whose properties mean something to one reader
+    would read as valid everywhere else.
+  - A plain object for a `$ref` that isn't a string was rejected. A typo'd
+    reference would be read as data without an error.
+- A `$ref` whose value couldn't be parsed makes an `invalid-reference`
+  with only its JSON syntax error, which says what's wrong.
 - A `$ref` that's an absolute `file:` URL is an `absolute-file-reference`
   (see [`file:` from `file:`](file-references.md#absolute-file-urls)).
 - An object with more than one `$ref` is a `duplicate-reference`. Two

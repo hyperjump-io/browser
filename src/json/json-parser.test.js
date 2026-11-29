@@ -1478,10 +1478,10 @@ describe("hasStatus", () => {
 });
 
 describe("jref with errors", () => {
-  test("a $ref without a value isn't a reference", () => {
+  test("a $ref without a value is an invalid reference, with only the syntax error", () => {
     const { document: { children: [node] }, errors } = fromJref(`{ "$ref": }`, "https://example.com/main.jref");
 
-    expect(node).toMatchObject({ type: "json", jsonType: "object" });
+    expect(node).toMatchObject({ type: "invalid-reference", jsonType: "object" });
     expect(errors.map((error) => error.ruleId)).toEqual(["value-expected"]);
   });
 
@@ -1584,6 +1584,58 @@ describe("invalid references", () => {
       ruleId: "duplicate-reference",
       place: { start: { line: 1, column: offset + 1, offset }, end: { line: 1, column: offset + 7, offset: offset + 6 } }
     }]);
+  });
+
+  test.each([
+    [`{ "$ref": 42 }`, 10, 12],
+    [`{ "$ref": null }`, 10, 14],
+    [`{ "$ref": { "a": 1 } }`, 10, 20]
+  ])("an object whose $ref isn't a string is an invalid reference: %s", (jref, start, end) => {
+    const result = fromJref(jref, base);
+
+    expect(result.document.status).toBe("failure");
+    expect(result.document.children[0]).toMatchObject({ type: "invalid-reference" });
+    expect(result.errors, "at the $ref's value").toEqual([{
+      source: "jref",
+      ruleId: "non-string-reference",
+      place: { start: { line: 1, column: start + 1, offset: start }, end: { line: 1, column: end + 1, offset: end } }
+    }]);
+  });
+
+  test("the message for a $ref that isn't a string says so", () => {
+    const { errors } = fromJref(`{ "$ref": 42 }`, base);
+
+    expect(jrefSyntaxErrorMessage(errors[0])).toBe("A reference's '$ref' must be a string");
+  });
+
+  test("a reference with another property is an invalid reference", () => {
+    const result = fromJref(`{ "$ref": "/a", "title": "A" }`, base);
+
+    expect(result.document.status).toBe("failure");
+    expect(result.document.children[0]).toMatchObject({ type: "invalid-reference" });
+    expect(result.document.children[0]).not.toHaveProperty("href");
+    expect(result.errors, "at the property's name").toEqual([{
+      source: "jref",
+      ruleId: "unknown-reference-property",
+      place: { start: { line: 1, column: 17, offset: 16 }, end: { line: 1, column: 24, offset: 23 } },
+      actual: "title"
+    }]);
+  });
+
+  test("each other property of a reference is an error, with the $ref's own", () => {
+    const { errors } = fromJref(`{ "a": 1, "$ref": 42, "b": 2 }`, base);
+
+    expect(errors.map((error) => [error.ruleId, error.actual])).toEqual([
+      ["unknown-reference-property", "a"],
+      ["non-string-reference", undefined],
+      ["unknown-reference-property", "b"]
+    ]);
+  });
+
+  test("the message for another property of a reference names it", () => {
+    const { errors } = fromJref(`{ "$ref": "/a", "title": "A" }`, base);
+
+    expect(jrefSyntaxErrorMessage(errors[0])).toBe("A reference can't have the property 'title'");
   });
 
   test("the message for more than one $ref says so", () => {

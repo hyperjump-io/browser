@@ -101,6 +101,22 @@ An object with more than one `$ref` isn't a reference either, because readers
 of JSON don't agree on which one wins. Its error's `ruleId` is
 `"duplicate-reference"`, and its `place` is the second `$ref`.
 
+In JRef, every object with a `$ref` is a reference, so one whose `$ref` isn't a
+string, like `{ "$ref": 42 }`, is an invalid reference. Its error's `ruleId`
+is `"non-string-reference"`. A reference can't have properties other than
+`$ref`, because JRef doesn't define any. Each one is an error whose `ruleId` is
+`"unknown-reference-property"` and whose `actual` is the property's name:
+
+```typescript
+import { fromJref, jrefSyntaxErrorMessage } from "@hyperjump/browser";
+
+const jref = `{ "$ref": "/a", "title": "A" }`;
+const { document, errors } = fromJref(jref, "https://example.com/doc");
+document.children[0].type; // "invalid-reference"
+jrefSyntaxErrorMessage(errors[0]);
+// "A reference can't have the property 'title'"
+```
+
 To follow the references in a document you parsed, pass it to the `jref`
 functions. For more information, see
 [Read a tree you parsed](references.md#read-a-tree-you-parsed).

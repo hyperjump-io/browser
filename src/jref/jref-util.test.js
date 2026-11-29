@@ -389,15 +389,15 @@ describe("JRef", () => {
         });
       });
 
-      test("reference in the properties of a reference", () => {
+      test("reference in the properties of an invalid reference", () => {
         const subject = /** @type JrefNode */ (fromJref(`{ "$ref": "./foo", "bar": { "$ref": "./bar" } }`, testContext).document.children[0]);
-        expect(subject).to.include({ type: "reference", href: "https://test.hyperjump.com/foo" });
+        expect(subject).to.include({ type: "invalid-reference" });
         expect(jsonStep("bar", subject)).to.include({ type: "reference", href: "https://test.hyperjump.com/bar" });
       });
 
       test("$ref that isn't a string", () => {
         const subject = fromJref(`{ "$ref": 42 }`, testContext).document.children[0];
-        expect(subject).to.include({ type: "json" });
+        expect(subject).to.include({ type: "invalid-reference" });
       });
     });
   });

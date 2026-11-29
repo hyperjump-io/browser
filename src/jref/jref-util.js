@@ -51,14 +51,18 @@ export const jrefSyntaxErrorMessage = (error) => {
       return "A reference can't be an absolute file: URL. Use a relative reference to refer to a file.";
     case "duplicate-reference":
       return "An object can't have more than one '$ref'";
+    case "non-string-reference":
+      return "A reference's '$ref' must be a string";
+    case "unknown-reference-property":
+      return `A reference can't have the property '${error.actual}'`;
     default:
       return `'${error.actual}' is not a valid reference`;
   }
 };
 
 /**
- * Make an object with a string `$ref` a reference, or an invalid reference
- * with an error in `errors`.
+ * Make an object with a `$ref` a reference, or an invalid reference with an
+ * error in `errors`.
  *
  * @type (node: JsonTolerantObjectNode, url: string, errors: API.JrefSyntaxError[]) => void
  */
@@ -81,27 +85,49 @@ const annotateReference = (node, url, errors) => {
     return;
   }
 
+  // A reference has no other properties, because JRef doesn't define any.
+  // Each one is an error, so a document can't depend on what one means.
+  let href;
   for (const propertyNode of node.children) {
     const keyNode = propertyNode.children[0];
     const valueNode = propertyNode.children[1];
-    if (keyNode.value === "$ref" && "jsonType" in valueNode && valueNode.jsonType === "string") {
-      const href = resolveReference(valueNode.value, url);
+    if (keyNode.value !== "$ref") {
+      errors.push({
+        source: "jref",
+        ruleId: "unknown-reference-property",
+        place: /** @type NonNullable<typeof keyNode.position> */ (keyNode.position),
+        actual: keyNode.value
+      });
+    } else if (!("jsonType" in valueNode)) {
+      // A value that couldn't be parsed has its own error
+    } else if (valueNode.jsonType !== "string") {
+      errors.push({
+        source: "jref",
+        ruleId: "non-string-reference",
+        // fromJson gives every node a position
+        place: /** @type NonNullable<typeof valueNode.position> */ (valueNode.position)
+      });
+    } else {
+      href = resolveReference(valueNode.value, url);
       // An absolute file: URL resolves to one, so the reference is parsed
       // again only for a reference that resolves to one
       const absoluteFile = href?.startsWith("file:") === true && isAbsoluteFileUrl(valueNode.value);
       if (href === undefined || absoluteFile) {
-        Object.assign(node, { type: "invalid-reference" });
+        href = undefined;
         errors.push({
           source: "jref",
           ruleId: absoluteFile ? "absolute-file-reference" : "invalid-reference",
-          // fromJson gives every node a position
           place: /** @type NonNullable<typeof valueNode.position> */ (valueNode.position),
           actual: valueNode.value
         });
-      } else {
-        Object.assign(node, { type: "reference", href });
       }
     }
+  }
+
+  if (href !== undefined && node.children.length === 1) {
+    Object.assign(node, { type: "reference", href });
+  } else {
+    Object.assign(node, { type: "invalid-reference" });
   }
 };
 

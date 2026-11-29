@@ -15,9 +15,10 @@ type JrefAnnotations = {
 export type JrefNode<X = never> = JsonNode<JrefAnnotations, X>;
 
 /**
- * An object whose `$ref` is a string that doesn't resolve to a URL against
- * the document's URL, or that has more than one `$ref`. It's still an
- * object, with its properties. Only a parse whose status is `failure`
+ * An object with a `$ref` that isn't a valid reference: its `$ref` isn't a
+ * string or doesn't resolve to a URL against the document's URL, or it has
+ * more than one `$ref` or another property. It's still an object, with its
+ * properties. Only a parse whose status is `failure`
  * produces these.
  */
 export interface JrefInvalidReferenceNode extends JsonObjectNode<JrefAnnotations, JrefErrorNode> {
