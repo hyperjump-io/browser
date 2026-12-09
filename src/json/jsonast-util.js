@@ -126,9 +126,6 @@ export const jsonPointerGet = (pointer, tree) => {
       throw pointerError("Can't index into an invalid value", "ERR_POINTER_NOT_INDEXABLE", node.location);
     }
 
-    // A pointer applies to the document as it's written, so a reference
-    // partway along it is the JSON it's written as
-    node = writtenAs(node);
     parent = node;
     parentSegment = segment;
     node = jsonStep(segment, node);

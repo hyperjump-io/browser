@@ -225,9 +225,8 @@ export const jsonStep: <N extends AnyJsonNode>(key: string, node: N) => JsonMemb
  * Get a JsonNode using a JSON Pointer. If the last segment points to a missing
  * value, the result is `undefined`.
  *
- * The pointer applies to the document as it's written, so a reference partway
- * along it, which isn't JSON, is read as the JSON it's written as, its one
- * child. A pointer that ends at a reference gives the reference.
+ * A reference is a scalar, so a pointer that ends at one gives the reference,
+ * and one that goes into it is `ERR_POINTER_NOT_INDEXABLE`, as JRef says.
  *
  * @throws What {@link jsonStep} throws if the pointer doesn't resolve. A
  * pointer that goes into a missing or invalid value is

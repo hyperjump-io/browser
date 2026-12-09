@@ -399,8 +399,6 @@ describe("stepping", () => {
       await expect(jrefValue(session, reference, manual)).rejects.toThrow("Can't get the value of a reference at https://a.test/a#/b. Follow it with jrefFollow, or get its URL with jrefHref.");
       await expect(jrefJsonType(session, reference, manual)).rejects.toThrow(coded("ERR_NOT_JSON", "https://a.test/a#/b"));
       expect(toJson(reference.node), "it's written as its object").to.equal(`{"$ref":"/b"}`);
-      const written = await browse(session, "https://a.test/a#/b/$ref", manual);
-      expect(toJson(written.node), "a pointer goes through it, as it's written").to.equal(`"/b"`);
       expect(requests).to.eql(["/a"]);
     });
 

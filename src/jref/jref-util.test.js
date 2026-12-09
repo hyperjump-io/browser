@@ -435,11 +435,10 @@ describe("JRef", () => {
         expect(toJson(subject)).to.equal(`{"$ref":"./foo"}`);
       });
 
-      test("a JSON Pointer applies to the document as it's written, so it goes through a reference partway along it", () => {
+      test("a JSON Pointer can't go into a reference, which is a scalar", () => {
         const subject = /** @type JrefNode */ (fromJref(`{ "a": { "$ref": "./foo" } }`, testContext).document.children[0]);
         expect(jsonPointerGet("/a", subject)).to.include({ type: "jref-reference", href: "https://test.hyperjump.com/foo" });
-        expect(jsonPointerGet("/a/$ref", subject)).to.include({ value: "./foo", location: `${testContext}#/a/$ref` });
-        expect(() => jsonPointerGet("/a/b", subject)).toThrow(coded("ERR_POINTER_NOT_FOUND", `${testContext}#/a/b`));
+        expect(() => jsonPointerGet("/a/$ref", subject)).toThrow(coded("ERR_POINTER_NOT_INDEXABLE", `${testContext}#/a/$ref`));
       });
 
       test("$ref that isn't a string", () => {

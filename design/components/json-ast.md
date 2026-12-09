@@ -175,18 +175,17 @@ reading the intent, like a trailing comma), or `failure`.
   `jrefValue` throw `ERR_NOT_JSON` for one, keyed on the missing
   `jsonType`, not on its `type`, and code tells one with
   `jrefIsReference` and reads it with `jrefHref`.
+- A JSON Pointer treats a reference as a scalar too, as JRef says, so
+  `jsonPointerGet`, and so a fragment `browse` finds, can end at one but
+  can't go into it.
+  - Going into a reference as it's written was rejected. It contradicts
+    the spec, and a pointer that means one thing in JRef and another in
+    a schema needs each document to say which, which isn't worth it for
+    a draft-04 `$ref` with `definitions` next to it.
 - The functions that read JSON as it's written, `toJson` and `jsonValue`,
   write a reference as its child. So a tree is stringified as it was
   parsed. Reading the document as it's written, like linting or bundling
   do, is unist's job, with `visit` over the tree.
-- A JSON Pointer applies to the document as it's written, so
-  `jsonPointerGet`, and so a fragment `browse` finds, reads a reference
-  partway along it as its child. A pointer that ends at a reference gives
-  the reference. A draft-04 schema whose root is a `$ref` has its
-  `definitions` next to it, and `#/definitions/a` finds one.
-  - A reference as a scalar to pointers too was rejected. A schema with a
-    root `$ref` couldn't refer to its own definitions, and the JRef spec
-    says pointers apply to the document as it's written.
 - `jref-` is in the type because these are unist nodes in any unified
   pipeline, and `reference` is too generic not to be some other tree's.
 - `jref-invalid-reference` is the same wrapper without `href`, so it isn't
