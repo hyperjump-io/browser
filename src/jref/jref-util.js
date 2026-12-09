@@ -1,6 +1,8 @@
 import { hasStatus as jsonHasStatus, jsonSyntaxErrorMessage } from "../json/jsonast-util.js";
 import { parseJson } from "../json/json-parser.js";
 import { parseDocumentUrl } from "../json/document-url.js";
+import { appendToLocation } from "../json/location.js";
+import { isEscaped, unescapedName } from "./jref-names.js";
 
 /**
  * @import { JsonTolerantObjectNode } from "../json/json-parser.js"
@@ -61,7 +63,11 @@ export const jrefSyntaxErrorMessage = (error) => {
 /**
  * The reference an object with a `$ref` is, whose one child is the object,
  * the JSON it's written as, or an invalid reference with an error in
- * `errors`. An object without a `$ref` isn't one.
+ * `errors`. An object without a `$ref` isn't one, and its escaped names,
+ * like `$$ref`, are unescaped. It's told of the object with its names as
+ * they're written, so a `$ref` is a reference and a `$$ref` is a property
+ * named `$ref`. A reference's own object keeps its names as they're
+ * written, so it's written back as it was.
  *
  * @type (node: JsonTolerantObjectNode, url: string, errors: API.JrefSyntaxError[]) => JrefReference<JrefErrorNode> | JrefInvalidReferenceNode | undefined
  */
@@ -70,16 +76,25 @@ const reference = (node, url, errors) => {
   // there more than once is, and readers of JSON don't agree on which wins.
   // They're counted without a list, since almost every object has none.
   let refs = 0;
+  let escaped = false;
   for (const propertyNode of node.children) {
-    if (propertyNode.children[0].value === "$ref" && ++refs === 2) {
-      errors.push({
-        source: "jref",
-        ruleId: "duplicate-reference",
-        place: /** @type NonNullable<typeof node.position> */ (propertyNode.children[0].position)
-      });
+    const keyNode = propertyNode.children[0];
+    if (keyNode.value === "$ref") {
+      if (++refs === 2) {
+        errors.push({
+          source: "jref",
+          ruleId: "duplicate-reference",
+          place: /** @type NonNullable<typeof keyNode.position> */ (keyNode.position)
+        });
+      }
+    } else if (!escaped && isEscaped(keyNode.value)) {
+      escaped = true;
     }
   }
   if (refs === 0) {
+    if (escaped) {
+      unescapeNames(node);
+    }
     return undefined;
   }
 
@@ -95,7 +110,7 @@ const reference = (node, url, errors) => {
         source: "jref",
         ruleId: "unknown-reference-property",
         place: /** @type NonNullable<typeof keyNode.position> */ (keyNode.position),
-        actual: keyNode.value
+        actual: isEscaped(keyNode.value) ? unescapedName(keyNode.value) : keyNode.value
       });
     } else if (refs !== 1 || !("jsonType" in valueNode)) {
       // A value that couldn't be parsed has its own error, and so does a
@@ -130,6 +145,41 @@ const reference = (node, url, errors) => {
   return href === undefined
     ? { type: "jref-invalid-reference", children: [objectNode], location: node.location, position: node.position }
     : { type: "jref-reference", href, children: [objectNode], location: node.location, position: node.position };
+};
+
+/**
+ * Unescape an object's escaped names, like `$$ref`, which is the name
+ * `$ref`. The locations in a value were made from its name as it's written,
+ * so they're made again from the name. It's rare, so parsing doesn't pay
+ * for it otherwise.
+ *
+ * @type (node: JsonTolerantObjectNode) => void
+ */
+const unescapeNames = (node) => {
+  for (const propertyNode of node.children) {
+    const [keyNode, valueNode] = propertyNode.children;
+    if (isEscaped(keyNode.value)) {
+      keyNode.value = unescapedName(keyNode.value);
+      relocate(valueNode, valueNode.location.length, appendToLocation(keyNode.value, node.location));
+    }
+  }
+};
+
+/**
+ * Give a node and everything in it the location `location` in place of the
+ * first `length` characters of their locations. A reference's object is in
+ * it too.
+ *
+ * @type (node: any, length: number, location: string) => void
+ */
+const relocate = (node, length, location) => {
+  node.location = location + node.location.slice(length);
+  if (node.children === undefined) {
+    return;
+  }
+  for (const child of node.children) {
+    relocate(child.type === "json-property" ? child.children[1] : child, length, location);
+  }
 };
 
 /**

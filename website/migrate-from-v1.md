@@ -195,6 +195,10 @@ v1 ignored a reference's properties other than `$ref`, and an object whose
 error. Move a property that's next to a `$ref` into the document that the
 reference refers to, or into an object that has the reference as a value.
 
+v1 read a property named `$$ref` as `$$ref`. In v2, it's an escaped `$ref`,
+as the JRef specification says, so a name like `$$ref` has one `$` removed.
+To keep a name like `$$ref`, add a `$` to it.
+
 ## What's new
 
 - Requests go through a stack of layers, like an

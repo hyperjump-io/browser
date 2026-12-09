@@ -4,7 +4,7 @@ import { jsonObjectKeys, jsonStep, jsonValue, toJson } from "../json/jsonast-uti
 import { coded } from "../test-helpers/errors.js";
 
 /**
- * @import { JrefInvalidReferenceNode, JrefNode, JrefReference } from "./jref-ast.d.ts"
+ * @import { JrefErrorNode, JrefInvalidReferenceNode, JrefNode, JrefReference } from "./jref-ast.d.ts"
  */
 
 describe("JRef", () => {
@@ -828,6 +828,83 @@ describe("JRef", () => {
   }
 }`);
       });
+    });
+  });
+
+  describe("escaped names", () => {
+    test("an object with $$ref isn't a reference, and has a property named $ref", () => {
+      const { document, errors } = fromJref(`{ "$$ref": "#/bar" }`, testContext);
+      const node = document.children[0];
+
+      expect(document.status).to.equal("success");
+      expect(errors).to.eql([]);
+      expect(node.type).to.equal("json");
+      expect(toJson(node)).to.equal(`{"$ref":"#/bar"}`);
+    });
+
+    test.each([
+      ["$$ref", "$ref"],
+      ["$$$ref", "$$ref"],
+      ["$$$$ref", "$$$ref"]
+    ])("%s is the name %s", (written, name) => {
+      const node = /** @type JrefNode */ (fromJref(JSON.stringify({ [written]: 1 }), testContext).document.children[0]);
+
+      expect([...jsonObjectKeys(node)]).to.eql([name]);
+    });
+
+    test.each(["$foo", "$$foo", "$refs", "$$refs", "ref", "$ref$"])("%s isn't escaped", (written) => {
+      const node = /** @type JrefNode */ (fromJref(JSON.stringify({ a: { [written]: 1 } }), testContext).document.children[0]);
+
+      expect([...jsonObjectKeys(/** @type JrefNode */ (jsonStep("a", node)))]).to.eql([written]);
+    });
+
+    test("a name with JSON escapes is unescaped after JSON decodes it", () => {
+      const node = /** @type JrefNode */ (fromJref(`{ "\\u0024\\u0024ref": 1 }`, testContext).document.children[0]);
+
+      expect(node.type).to.equal("json");
+      expect([...jsonObjectKeys(node)]).to.eql(["$ref"]);
+    });
+
+    test("a JSON Pointer uses the unescaped name", () => {
+      const node = /** @type JrefNode */ (fromJref(`{ "foo": { "$$ref": "#/bar" } }`, testContext).document.children[0]);
+      const value = jsonStep("$ref", /** @type JrefNode */ (jsonStep("foo", node)));
+
+      expect(value).toMatchObject({ value: "#/bar", location: `${testContext}#/foo/$ref` });
+    });
+
+    test("everything in an escaped property has a location with the unescaped name, references too", () => {
+      const jref = `{ "$$ref": { "$$$ref": [{ "a": { "$ref": "#/b" } }] } }`;
+      const node = /** @type JrefNode */ (fromJref(jref, testContext).document.children[0]);
+      const inner = /** @type JrefNode */ (jsonStep("$$ref", /** @type JrefNode */ (jsonStep("$ref", node))));
+      const item = /** @type JrefNode */ (jsonStep("0", inner));
+      const reference = /** @type JrefReference */ (jsonStep("a", item));
+
+      expect(inner.location).to.equal(`${testContext}#/$ref/$$ref`);
+      expect(item.location).to.equal(`${testContext}#/$ref/$$ref/0`);
+      expect(reference).toMatchObject({ type: "jref-reference", location: `${testContext}#/$ref/$$ref/0/a` });
+      expect(reference.children[0].location).to.equal(`${testContext}#/$ref/$$ref/0/a`);
+      expect(jsonStep("$ref", reference.children[0])).toMatchObject({ location: `${testContext}#/$ref/$$ref/0/a/$ref` });
+    });
+
+    test.each([
+      [`{ "$ref": "/a", "$$ref": "/b" }`, ["$ref", "$$ref"]],
+      [`{ "$$ref": "/b", "$ref": "/a" }`, ["$$ref", "$ref"]]
+    ])("a reference's object keeps its names as they're written, and $$ref is another property, named $ref: %s", (jref, names) => {
+      const { document, errors } = fromJref(jref, testContext);
+      const node = /** @type JrefReference<JrefErrorNode> */ (document.children[0]);
+
+      expect(document.status).to.equal("failure");
+      expect(node).toMatchObject({ type: "jref-reference", href: "https://test.hyperjump.com/a" });
+      expect([...jsonObjectKeys(node.children[0])]).to.eql(names);
+      expect(jsonStep("$$ref", node.children[0])).toMatchObject({ value: "/b", location: `${testContext}#/$$ref` });
+      expect(errors).toMatchObject([{ ruleId: "unknown-reference-property", actual: "$ref" }]);
+    });
+
+    test("an object in a reference's other property has its names unescaped", () => {
+      const { document } = fromJref(`{ "$ref": "/a", "b": { "$$ref": 1 } }`, testContext);
+      const node = /** @type JrefReference<JrefErrorNode> */ (document.children[0]);
+
+      expect([...jsonObjectKeys(/** @type JrefNode */ (jsonStep("b", node.children[0])))]).to.eql(["$ref"]);
     });
   });
 });

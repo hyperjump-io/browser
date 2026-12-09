@@ -136,6 +136,23 @@ reading the intent, like a trailing comma), or `failure`.
     can't be followed.
   - `"invalid-reference"` as a `JsonSyntaxErrorCode` was rejected. The
     JSON parser never makes it.
+- A name that's two or more `$` and `ref` is escaped, as the JRef spec
+  says: `$$ref` is the name `$ref`. `fromJref` is told of an object with
+  its names as they're written, so a `$ref` makes a reference and a
+  `$$ref` is a property named `$ref`. In an object that isn't a reference,
+  it then removes the `$` and makes the locations in the property's value
+  again, so locations and JSON Pointers use the name. Escaped names are
+  rare, so only a document that has one pays for it, and a name is checked
+  for a `$` before the pattern, which kept parsing as fast as it was.
+  `jrefStringify` escapes a plain object's names again.
+  - A reference's own object keeps its names as they're written, so a
+    `$$ref` next to its `$ref` stays `$$ref`, and `jrefStringify` writes
+    the object as it is. It's an `unknown-reference-property` whose
+    `actual` is the name, `$ref`. Unescaping it would give the object two
+    `$ref`s, and it would be written back as a second `$ref`.
+  - Unescaping as the parser reads a name was rejected. A `$ref` and a
+    `$$ref` would both be `$ref` by the time the object is a reference or
+    not, so the tree would have to keep how each name is written.
 
 ## References
 

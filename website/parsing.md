@@ -127,6 +127,31 @@ jrefSyntaxErrorMessage(errors[0]);
 // "A reference can't have the property 'title'"
 ```
 
+### Escaped names
+
+*Coming soon*
+
+To have a property named `$ref` in an object that isn't a reference, write it
+as `$$ref`. A name that's two or more `$` and `ref` has one `$` removed, so
+`$$$ref` is the name `$$ref`. The property's node and JSON Pointers use the
+name, and `jrefStringify` escapes it again:
+
+```typescript
+import { fromJref, hasStatus, jsonPointerGet } from "@hyperjump/browser";
+
+const jref = `{ "x": { "$$ref": "#/y" } }`;
+const { document } = fromJref(jref, "https://example.com/doc");
+if (hasStatus(document, "success", "recovered")) {
+  jsonPointerGet("/x", document.children[0]).type; // "json"
+  jsonPointerGet("/x/$ref", document.children[0]).location;
+  // "https://example.com/doc#/x/$ref"
+}
+```
+
+A `$$ref` next to a `$ref` is another property of the reference, named `$ref`,
+so it's an `"unknown-reference-property"` error. The reference's object keeps
+the name as `$$ref`, so `jrefStringify` writes it as it was written.
+
 To follow the references in a document you parsed, pass it to the `jref`
 functions. For more information, see
 [Read a tree you parsed](references.md#read-a-tree-you-parsed).

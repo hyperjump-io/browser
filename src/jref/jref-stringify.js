@@ -1,4 +1,5 @@
-import { toJson } from "../json/jsonast-util.js";
+import { stringifyJson } from "../json/json-stringify.js";
+import { propertiesToWrite } from "./jref-names.js";
 
 /**
  * @import { JrefDocumentNode } from "./jref-ast.js"
@@ -9,6 +10,6 @@ import { toJson } from "../json/jsonast-util.js";
 export function jrefStringify(options) {
   this.compiler = (tree) => {
     const jrefDocument = /** @type JrefDocumentNode */ (tree);
-    return toJson(jrefDocument.children[0], options) + "\n";
+    return stringifyJson(jrefDocument.children[0], options, propertiesToWrite) + "\n";
   };
 }

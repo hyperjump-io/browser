@@ -1,5 +1,6 @@
 import { map } from "@hyperjump/pact";
 import { parseJson } from "./json-parser.js";
+import { stringifyJson } from "./json-stringify.js";
 
 export { jsonSyntaxErrorMessage, jsonWarningMessage } from "./json-parser.js";
 import { relativeFileUrl } from "../file-urls.js";
@@ -56,24 +57,7 @@ export const fromJs = (js, location) => {
 };
 
 /** @type typeof API.toJson */
-export const toJson = (node, options = {}) => {
-  const valueNode = presentValue(node);
-  return valueNode ? stringifyValue(valueNode, indentation(options.space), 1) : "";
-};
-
-/**
- * The indentation for each level from a `space` option, the way
- * `JSON.stringify` reads its `space`: a number is that many spaces and a
- * string is itself, each up to 10
- *
- * @type (space: string | number | undefined) => string
- */
-const indentation = (space) => {
-  if (typeof space === "number") {
-    return " ".repeat(Math.max(0, Math.min(10, Math.trunc(space))));
-  }
-  return (space ?? "").slice(0, 10);
-};
+export const toJson = (node, options = {}) => stringifyJson(node, options);
 
 // RFC 6901: array-index = %x30 / ( %x31-39 *(%x30-39) )
 const arrayIndexPattern = /^(?:0|[1-9][0-9]*)$/;
@@ -217,77 +201,6 @@ export const jsonObjectValues = (node) => values(node.jsonType === "object" ? no
 
 /** @type typeof API.jsonObjectEntries */
 export const jsonObjectEntries = (node) => entries(node.jsonType === "object" ? node.children : none);
-
-/**
- * The value to write for a node, or `undefined` for a missing value, which
- * is written the way `JSON.stringify` writes `undefined`. An invalid value
- * can't be represented in JSON, so it's an error.
- *
- * @type (node: API.AnyJsonNode | JsonErrorNode | API.WrittenAsJsonNode) => JsonNode<unknown> | undefined
- */
-const presentValue = (given) => {
-  const node = writtenAs(given);
-  switch (node.type) {
-    case "json-missing":
-      return undefined;
-    case "json-invalid": {
-      const invalidNode = /** @type JsonInvalidNode */ (node);
-      throw codedError(`Can't convert an invalid value to JSON: '${invalidNode.raw}' at ${relativeFileUrl(invalidNode.location)}`, { code: "ERR_INVALID_VALUE" }, invalidNode.location);
-    }
-    default:
-      return /** @type JsonNode<unknown> */ (node);
-  }
-};
-
-/** @type (node: JsonNode<unknown>, space: string, depth: number) => string */
-const stringifyValue = (node, space, depth) => {
-  switch (node.jsonType) {
-    case "array":
-      return stringifyArray(node, space, depth);
-    case "object":
-      return stringifyObject(node, space, depth);
-    default:
-      return JSON.stringify(node.value);
-  }
-};
-
-/** @type (node: JsonArrayNode<unknown>, space: string, depth: number) => string */
-const stringifyArray = (node, space, depth) => {
-  if (node.children.length === 0) {
-    return "[]";
-  }
-
-  const padding = space ? `\n${space.repeat(depth - 1)}` : "";
-
-  /** @type string[] */
-  const items = [];
-  for (const item of node.children) {
-    const itemNode = presentValue(item);
-    items.push(itemNode === undefined ? "null" : stringifyValue(itemNode, space, depth + 1));
-  }
-  return "[" + padding + space + items.join(`,${padding}${space}`) + padding + "]";
-};
-
-/** @type (node: JsonObjectNode<unknown>, space: string, depth: number) => string */
-const stringifyObject = (node, space, depth) => {
-  const padding = space ? `\n${space.repeat(depth - 1)}` : "";
-  const colonSpacing = space ? " " : "";
-
-  /** @type string[] */
-  const properties = [];
-  for (const propertyNode of node.children) {
-    const [keyNode, valueNode] = propertyNode.children;
-    const presentValueNode = presentValue(valueNode);
-    if (presentValueNode !== undefined) {
-      const stringifiedValue = stringifyValue(presentValueNode, space, depth + 1);
-      properties.push(JSON.stringify(keyNode.value) + ":" + colonSpacing + stringifiedValue);
-    }
-  }
-  if (properties.length === 0) {
-    return "{}";
-  }
-  return "{" + padding + space + properties.join(`,${padding}${space}`) + padding + "}";
-};
 
 /** @type (pointer: string) => string[] */
 const pointerSegments = (pointer) => {

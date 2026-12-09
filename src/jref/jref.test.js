@@ -3,6 +3,7 @@ import { unified } from "unified";
 import { VFileMessage } from "vfile-message";
 import { jrefParse } from "./jref-parse.js";
 import { jrefStringify } from "./jref-stringify.js";
+import { fromJs } from "../json/jsonast-util.js";
 
 /**
  * @import { JrefNode } from "./jref-ast.d.ts"
@@ -44,6 +45,36 @@ describe("jref processor", () => {
     const result = await jref.process({ path: "/doc.jref", value: `{ "$ref": "foo.jref" }` });
 
     expect(String(result)).to.equal(`{"$ref":"foo.jref"}\n`);
+  });
+
+  test("escaped names are stringified escaped", async () => {
+    const value = `{"$$ref":"#/a","$$$ref":1,"b":{"$ref":"#/c"},"$foo":2}`;
+    const result = await jref.process({ path: "/doc.jref", value });
+
+    expect(String(result)).to.equal(`${value}\n`);
+  });
+
+  test.each([
+    `{"$ref":"/a","$$ref":"/b"}`,
+    `{"$ref":"/a","title":"A","$$$ref":1}`,
+    `{"$ref":"/a","$ref":"/b","$$ref":1}`,
+    `{"$ref":42,"$$ref":1}`,
+    `{"$ref":"/a","b":{"$$ref":1}}`
+  ])("a reference is written as it was written: %s", async (value) => {
+    const processor = unified()
+      .use(jrefParse, { accept: "failure" })
+      .use(jrefStringify);
+    const result = await processor.process({ path: "/doc.jref", value });
+
+    expect(String(result)).to.equal(`${value}\n`);
+  });
+
+  test("a $ref of an object that isn't a reference is escaped", () => {
+    const url = "https://example.com/doc.jref";
+    const tree = jref.parse({ path: "/doc.jref", value: `null` });
+    tree.children = [fromJs({ $ref: "#/a", $$ref: 1, $ref1: 2 }, url)];
+
+    expect(jref.stringify(tree)).to.equal(`{"$$ref":"#/a","$$$ref":1,"$ref1":2}\n`);
   });
 
   test("a relative path is resolved against the file's cwd", () => {
