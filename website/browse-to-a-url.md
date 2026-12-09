@@ -22,7 +22,14 @@ When you browse to his homeworld, `browse` follows the reference, so the `name`
 you select is the planet's, not Luke's:
 
 ```typescript
-import { Hyperjump, browse, jrefSelect, jrefValue } from "@hyperjump/browser";
+import {
+  Hyperjump,
+  browse,
+  jrefHref,
+  jrefIsReference,
+  jrefSelect,
+  jrefValue
+} from "@hyperjump/browser";
 
 const session = new Hyperjump({
   allowRetrieval: ["https://swapi.hyperjump.io/"]
@@ -102,14 +109,8 @@ follows the reference unless you give it `reference: "manual"` too:
 const url = "https://swapi.hyperjump.io/api/people/1#/homeworld";
 const homeworld = await browse(session, url, { reference: "manual" });
 
-const ref = await jrefSelect(
-  session,
-  ":scope[type=reference] > [key=$ref]",
-  homeworld,
-  { reference: "manual" }
-);
-if (ref) {
-  console.log(await jrefValue(session, ref)); // /api/planets/1
+if (jrefIsReference(homeworld)) {
+  console.log(jrefHref(homeworld)); // https://swapi.hyperjump.io/api/planets/1
 }
 
 const name = await jrefSelect(session, "> [key=name]", homeworld);
@@ -118,10 +119,10 @@ if (name) {
 }
 ```
 
-`:scope[type=reference]` matches only if the target is a reference, so the
-first `jrefSelect` finds the `$ref` as it's written in Luke's document. The
-second follows the reference and finds the planet's name. For more ways to
-work with references as they're written, see
+`jrefIsReference` says whether the target is a reference, and `jrefHref` gives
+you the URL it refers to, resolved against Luke's document. `jrefSelect`
+follows the reference and finds the planet's name. For more ways to work with
+references as they're written, see
 [Follow references yourself](references.md).
 
 ## A session keeps its documents

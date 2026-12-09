@@ -62,22 +62,30 @@ document.children[0].location; // "https://example.com/doc#"
 document.comments[0].value; // " one"
 ```
 
-`fromJref` parses JRef the same way. Each reference node gets an `href`, which
-is the reference resolved against the document's URL:
+`fromJref` parses JRef the same way. Each object with a `$ref` is a reference
+node, whose `type` is `"jref-reference"`. Its `href` is the reference resolved
+against the document's URL. A reference isn't JSON, so it has no `jsonType`. Its
+one child is the object it's written as, which `toJson` and `jsonValue` write:
 
 ```typescript
-import { fromJref } from "@hyperjump/browser";
+import { fromJref, jsonStep, toJson } from "@hyperjump/browser";
 
 const jref = `{ "x": { "$ref": "#/y" }, "y": 1 }`;
 const { document } = fromJref(jref, "https://example.com/doc");
+
+const x = jsonStep("x", document.children[0]);
+x.type; // "jref-reference"
+x.href; // "https://example.com/doc#/y"
+toJson(x); // '{"$ref":"#/y"}'
 ```
 
 `fromJref` takes the `allowComments` option too.
 
 A `$ref` whose value doesn't resolve to a URL against the document's URL isn't a
-reference. `//[` is one, and so is `b` in a `urn:` document. Its object is an
-error node with the `type` `"invalid-reference"`, the `status` is `"failure"`,
-and the error's `ruleId` is `"invalid-reference"`. To turn the errors from
+reference. `//[` is one, and so is `b` in a `urn:` document. It's an error node
+whose `type` is `"jref-invalid-reference"`, a reference without an `href`, with
+its object as its child. The `status` is `"failure"`, and the error's `ruleId`
+is `"invalid-reference"`. To turn the errors from
 `fromJref` into messages, use `jrefSyntaxErrorMessage`, which describes JSON
 syntax errors too:
 
@@ -87,7 +95,7 @@ import { fromJref, jrefSyntaxErrorMessage } from "@hyperjump/browser";
 const jref = `{ "$ref": "//[" }`;
 const { document, errors } = fromJref(jref, "https://example.com/doc");
 document.status; // "failure"
-document.children[0].type; // "invalid-reference"
+document.children[0].type; // "jref-invalid-reference"
 jrefSyntaxErrorMessage(errors[0]);
 // "'//[' is not a valid reference"
 ```
@@ -105,14 +113,16 @@ In JRef, every object with a `$ref` is a reference, so one whose `$ref` isn't a
 string, like `{ "$ref": 42 }`, is an invalid reference. Its error's `ruleId`
 is `"non-string-reference"`. A reference can't have properties other than
 `$ref`, because JRef doesn't define any. Each one is an error whose `ruleId` is
-`"unknown-reference-property"` and whose `actual` is the property's name:
+`"unknown-reference-property"` and whose `actual` is the property's name. The
+object is still a reference, and the property is in the object it's written
+as:
 
 ```typescript
 import { fromJref, jrefSyntaxErrorMessage } from "@hyperjump/browser";
 
 const jref = `{ "$ref": "/a", "title": "A" }`;
 const { document, errors } = fromJref(jref, "https://example.com/doc");
-document.children[0].type; // "invalid-reference"
+document.children[0].type; // "jref-reference"
 jrefSyntaxErrorMessage(errors[0]);
 // "A reference can't have the property 'title'"
 ```

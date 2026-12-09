@@ -24,7 +24,7 @@ describe("jref processor", () => {
       .parse(`{ "$ref": "foo.jref" }`);
 
     expect(tree.url).to.equal("https://example.com/a/doc.jref");
-    const node = /** @type JrefNode & { type: "reference" } */ (tree.children[0]);
+    const node = /** @type JrefNode & { type: "jref-reference" } */ (tree.children[0]);
     expect(node.href).to.equal("https://example.com/a/foo.jref");
   });
 
@@ -50,7 +50,7 @@ describe("jref processor", () => {
     const tree = jref.parse({ cwd: "/foo", path: "bar/main.jref", value: `{ "$ref": "baz.jref" }` });
 
     expect(tree.url).to.equal("file:///foo/bar/main.jref");
-    const node = /** @type JrefNode & { type: "reference" } */ (tree.children[0]);
+    const node = /** @type JrefNode & { type: "jref-reference" } */ (tree.children[0]);
     expect(node.href).to.equal("file:///foo/bar/baz.jref");
   });
 

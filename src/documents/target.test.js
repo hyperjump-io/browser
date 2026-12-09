@@ -4,7 +4,7 @@ import { browse } from "./documents.js";
 import { jrefStep } from "./step.js";
 import { Hyperjump } from "../hyperjump.js";
 import { fetcher } from "../layers.js";
-import { jsonValue } from "../json/jsonast-util.js";
+import { fromJs, jsonValue } from "../json/jsonast-util.js";
 import { defaultMediaTypes } from "../media-types/media-types.js";
 import { fromJref } from "../jref/jref-util.js";
 import { withUrl } from "../response-meta.js";
@@ -12,7 +12,7 @@ import { withUrl } from "../response-meta.js";
 /**
  * @import { Node } from "unist"
  * @import { Json } from "../json/jsonast.d.ts"
- * @import { JrefNode } from "../jref/jref-ast.d.ts"
+ * @import { JrefNode, JrefReference } from "../jref/jref-ast.d.ts"
  * @import { DocumentNode, MediaTypePlugin } from "../media-types/media-types.d.ts"
  * @import { Target } from "./documents.d.ts"
  */
@@ -31,7 +31,7 @@ describe("targets", () => {
   test("with reference: \"manual\", a reference isn't followed, so the target is in the document at the URL", async () => {
     const { session, requests } = site({ "/a": [`{ "$ref": "/b#/c" }`, jref], "/b": [`{ "c": 2 }`, jref] });
     const target = await browse(session, "https://a.test/a", { reference: "manual" });
-    expect(target.node).to.include({ type: "reference", href: "https://a.test/b#/c" });
+    expect(target.node).to.include({ type: "jref-reference", href: "https://a.test/b#/c" });
     expect(target.document.url).to.equal("https://a.test/a");
     expect(requests).to.eql(["/a"]);
   });
@@ -246,7 +246,7 @@ describe("fragments", () => {
   });
 });
 
-/** @typedef {JrefNode & { type: "reference" }} JrefReferenceNode */
+/** @typedef {JrefNode & { type: "jref-reference" }} JrefReferenceNode */
 
 /**
  * Every reference under a target's node, as written
@@ -256,7 +256,7 @@ describe("fragments", () => {
 const referencesIn = (target) => {
   /** @type JrefReferenceNode[] */
   const references = [];
-  visit(/** @type Node */ (target.node), "reference", (node) => {
+  visit(/** @type Node */ (target.node), "jref-reference", (node) => {
     references.push(/** @type JrefReferenceNode */ (/** @type unknown */ (node)));
   });
   return references;
@@ -272,13 +272,20 @@ const bundleDocument = (value, url) => ({ type: "bundle-document", children: [jr
  * A document that's a reference, made by a media type that makes references
  * itself, so it can be any URL
  *
- * @type (href: string, url: string) => DocumentNode<JrefNode & { type: "reference" }>
+ * @type (href: string, url: string) => DocumentNode<JrefReference>
  */
 const linkDocument = (href, url) => ({
   type: "link-document",
-  children: [{ type: "reference", href, jsonType: "object", children: [], location: `${url}#` }],
+  children: [{ type: "jref-reference", href, children: [referenceObject(href, `${url}#`)], location: `${url}#` }],
   url
 });
+
+/**
+ * The `{ "$ref": ... }` object a reference is written as
+ *
+ * @type (href: string, location: string) => JrefReference["children"][0]
+ */
+const referenceObject = (href, location) => /** @type JrefReference["children"][0] */ (fromJs({ $ref: href }, location));
 
 /**
  * A document whose media type has no fragments

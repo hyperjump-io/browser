@@ -23,10 +23,10 @@ yes<Equal<typeof followed.node, Reached>>();
 // With `reference: "manual"`, or an option that could be, it can be a
 // reference
 const written = await jrefStep(session, "a", target, { reference: "manual" });
-yes<Equal<Extract<typeof written.node, { type: "reference" }> extends never ? false : true, true>>();
+yes<Equal<Extract<typeof written.node, { type: "jref-reference" }> extends never ? false : true, true>>();
 declare const followOrNot: "follow" | "manual";
 const maybeWritten = await jrefStep(session, "a", target, { reference: followOrNot });
-yes<Equal<Extract<typeof maybeWritten.node, { type: "reference" }> extends never ? false : true, true>>();
+yes<Equal<Extract<typeof maybeWritten.node, { type: "jref-reference" }> extends never ? false : true, true>>();
 
 // The iterators give targets, and entries give them with their keys
 for await (const item of jrefArrayIter(session, target)) {
@@ -40,7 +40,7 @@ for await (const [key, value] of jrefObjectEntries(session, target)) {
   yes<Equal<typeof value.node, Reached>>();
 }
 for await (const item of jrefArrayIter(session, target, { reference: "manual" })) {
-  yes<Equal<Extract<typeof item.node, { type: "reference" }> extends never ? false : true, true>>();
+  yes<Equal<Extract<typeof item.node, { type: "jref-reference" }> extends never ? false : true, true>>();
 }
 
 // Property names are read from what a reference leads to, so they're async
@@ -59,25 +59,25 @@ yes<Equal<typeof string, string>>();
 
 // A walk that doesn't follow references reaches references
 await jrefVisit(session, target, (visited) => {
-  yes<Equal<Extract<typeof visited.node, { type: "reference" }> extends never ? false : true, true>>();
+  yes<Equal<Extract<typeof visited.node, { type: "jref-reference" }> extends never ? false : true, true>>();
 }, { reference: "manual" });
 await jrefVisit(session, target, (visited) => {
   yes<Equal<typeof visited.node, Reached>>();
 }, { maxDepth: 10 });
-const reference = await jrefFind(session, target, "reference", { reference: "manual" });
-yes<Equal<NonNullable<typeof reference>["node"]["type"], "reference">>();
+const reference = await jrefFind(session, target, "jref-reference", { reference: "manual" });
+yes<Equal<NonNullable<typeof reference>["node"]["type"], "jref-reference">>();
 // Without it, a test that only passes a reference throws, so there's no
 // result, but a test that nothing passes finds nothing
-const never = await jrefFind(session, target, "reference");
+const never = await jrefFind(session, target, "jref-reference");
 yes<Equal<typeof never, never>>();
-const neverAll = await jrefFindAll(session, target, { type: "reference" });
+const neverAll = await jrefFindAll(session, target, { type: "jref-reference" });
 yes<Equal<typeof neverAll, never>>();
 const nothing = await jrefFind(session, target, { jsonType: "nonsense" });
 yes<Equal<typeof nothing, undefined>>();
-const either = await jrefFind(session, target, ["reference", "json"]);
+const either = await jrefFind(session, target, ["jref-reference", "json"]);
 yes<Equal<typeof either extends undefined ? true : false, false>>();
 const selected = await jrefSelect(session, "> [key=a]", target, { reference: "manual" });
-yes<Equal<Extract<NonNullable<typeof selected>["node"], { type: "reference" }> extends never ? false : true, true>>();
+yes<Equal<Extract<NonNullable<typeof selected>["node"], { type: "jref-reference" }> extends never ? false : true, true>>();
 
 // A document is read from its root, as a target of it would be
 declare const document: JrefMediaTypeDocument;
@@ -96,9 +96,9 @@ await jrefVisit(session, document, () => {});
 // missing, which isn't a value.
 declare const tree: JrefDocumentNode;
 const inTree = await jrefStep(session, "a", tree);
-yes<Equal<typeof inTree.node.type, "json" | "invalid-reference" | "json-invalid">>();
+yes<Equal<typeof inTree.node.type, "json" | "jref-invalid-reference" | "json-invalid">>();
 const foundInTree = await jrefFind(session, tree, null);
-yes<Equal<NonNullable<typeof foundInTree>["node"]["type"], "json" | "invalid-reference" | "json-invalid">>();
+yes<Equal<NonNullable<typeof foundInTree>["node"]["type"], "json" | "jref-invalid-reference" | "json-invalid">>();
 const stringInTree = await jrefSelect(session, "> [key=a][jsonType=string]", tree);
 yes<Equal<NonNullable<typeof stringInTree>["node"]["value"], string>>();
 await jrefVisit(session, tree, () => {});

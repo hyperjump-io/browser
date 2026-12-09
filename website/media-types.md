@@ -73,8 +73,10 @@ return `anchors: {}`.
 
 For `browse` to find values in a document and follow its references, the
 document's root has to be a JSON AST node. `fromJs` makes one from a JavaScript
-value. A reference is a node whose `type` is `"reference"`, with the URL it
-refers to as its `href`.
+value. A reference is a node whose `type` is `"jref-reference"`, with the URL
+it refers to as its `href`. Its one child is the JSON it's written as. It has
+no `jsonType`, because it isn't JSON. The `JrefReferenceNode` type describes
+it.
 
 ## Which plugin parses a response
 

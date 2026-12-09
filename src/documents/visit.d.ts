@@ -163,7 +163,8 @@ type HasProperties<N, O> = N extends unknown
  * them.
  *
  * To visit the tree as it's written, without following references, pass
- * `reference: "manual"`. A `"reference"` test then finds the references.
+ * `reference: "manual"`. A `"jref-reference"` test then finds the
+ * references. A reference is a scalar, so the walk doesn't go into it.
  *
  * @throws An `Error` whose `cause.code` is `ERR_MAX_DEPTH` if it would go
  * more than {@link WalkOptions.maxDepth} levels below the node. The cause
@@ -176,8 +177,8 @@ type HasProperties<N, O> = N extends unknown
  * @throws What `browse` throws, if it follows a reference.
  * @throws A `TypeError` if a test isn't `null`, `undefined`, a string, an
  * object, a function, or an array of strings, objects, and functions, or
- * if it only passes a reference, like `"reference"`, and the walk follows
- * references, so it never reaches one.
+ * if it only passes a reference, like `"jref-reference"`, and the walk
+ * follows references, so it never reaches one.
  * @throws A `RangeError` if `maxDepth` or `maxRevisits` isn't a whole
  * number that isn't negative, or `Infinity`.
  * @throws The signal's `reason` if {@link WalkOptions.signal} is aborted.
@@ -237,8 +238,9 @@ export type WalkOptions = {
    * default, follows each one a walk reaches, and the one it starts at.
    * `"manual"` doesn't follow any, so the walk is of the tree as it's
    * written, as targets in the same document, and a reference is a
-   * target like any other, which a `"reference"` test or `[type=reference]`
-   * finds.
+   * target like any other, which a `"jref-reference"` test or
+   * `[type=jref-reference]` finds. It's a scalar, so the walk doesn't go
+   * into it.
    */
   reference?: "follow" | "manual";
 

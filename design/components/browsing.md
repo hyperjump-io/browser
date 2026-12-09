@@ -16,7 +16,7 @@ first, then the counterpart's arguments with a target for the node.
 | `jsonObjectKeys(node)` | `jrefObjectKeys(session, target)` |
 | `jsonValue(node)` | `jrefValue(session, target)` |
 | `node.jsonType` | `jrefJsonType(session, target)` |
-| `node.type === "reference"` | `jrefIsReference(target)` |
+| `node.type === "jref-reference"` | `jrefIsReference(target)` |
 | `node.href` | `jrefHref(target)` |
 | `node.location` | `jrefLocation(target)` |
 | | `jrefFollow(session, target)` |
@@ -47,8 +47,8 @@ first, then the counterpart's arguments with a target for the node.
   after the selector and options are checked, so a mistaken call retrieves
   nothing. A target that isn't followed is returned as it is.
 - They take a target with a node of any tree, not only JRef. All they need
-  is a `reference` node with an `href`, so what's built on the browser can
-  browse its own trees.
+  is a `jref-reference` node with an `href`, so what's built on the
+  browser can browse its own trees.
 - What's returned is typed by where a node can come from: a member that
   isn't a reference is in its parent's tree, and a reference can lead to
   any of the session's media types (`SessionNode`), told apart by `type`.
@@ -106,8 +106,7 @@ Rejected:
 Rejected:
 
 - Not taking the session in `jrefObjectKeys` and friends. Given a
-  reference as written, `jrefObjectKeys` gave `["$ref"]`, which looks like
-  an answer.
+  reference as written, they'd give nothing, which looks like an answer.
 - A type predicate for each kind of value, like `isJrefString`. Following
   is async, so it can't narrow.
 - `browse` with `href` and `referencedFrom` for `jrefFollow`. Every caller
@@ -126,9 +125,19 @@ Rejected:
 
 `reference: "manual"` doesn't follow, like `browse`'s option. A step reads
 and gives members as written. A walk visits or selects the tree as written,
-so a `"reference"` test or `[type=reference]` finds a document's
+so a `"jref-reference"` test or `[type=jref-reference]` finds a document's
 references, each with its document. What's returned is typed by the
 option.
+
+- A reference isn't JSON (see [References](json-ast.md#references)), so
+  it's a scalar to the steps and the walks, followed or not. A walk never
+  goes into one, `jrefStep` into one is `ERR_POINTER_NOT_INDEXABLE`, and
+  `jrefJsonType` and `jrefValue` of one are `ERR_NOT_JSON`. What it's
+  written as is for unist tooling, like `visit`, which goes through
+  `children`.
+  - Walking into a reference with `reference: "manual"` was rejected. Its
+    `$ref` isn't a member of anything, and it would make a JRef reference
+    and a JSON Schema reference look different to a walk.
 
 - They're still async. An async step is 300–400 nanoseconds a node, 12–21 times a
   synchronous one, which is a few percent of compiling a schema, and a
@@ -306,9 +315,9 @@ Rejected:
   last compound of each selector (`Selected`), because reading a scalar is
   what selection is most for. The types read only those attributes, so
   checking is quick. One they can't read isn't narrowed.
-- Without `reference: "manual"`, `[type=reference]` never matches, so a
-  selector whose every part needs a reference is a `TypeError`, as in
-  Finding.
+- Without `reference: "manual"`, `[type=jref-reference]` never matches,
+  so a selector whose every part needs a reference is a `TypeError`, as
+  in Finding.
 
 Rejected:
 

@@ -21,7 +21,7 @@ const url = "https://example.com/doc.json";
  * @import { Position } from "unist"
  * @import { JsonDocumentNode, JsonErrorNode, JsonNode, JsonPropertyNode, JsonTolerantNode } from "./jsonast.d.ts"
  * @import { JsonOptions, JsonSyntaxError } from "./jsonast-util.d.ts"
- * @import { JrefDocumentNode, JrefNode } from "../jref/jref-ast.d.ts"
+ * @import { JrefDocumentNode, JrefErrorNode, JrefInvalidReferenceNode, JrefNode, JrefReference } from "../jref/jref-ast.d.ts"
  */
 
 /**
@@ -1305,7 +1305,7 @@ describe("JSONC", () => {
   test("fromJref takes the flag", () => {
     const { document: { children: [node] } } = fromJref(`{ "$ref": "foo" /* a reference */ }`, "https://example.com/main.jref", { allowComments: true });
 
-    expect(node).toMatchObject({ type: "reference", href: "https://example.com/foo" });
+    expect(node).toMatchObject({ type: "jref-reference", href: "https://example.com/foo" });
   });
 
   test("fromJref reports no errors for comments with the flag", () => {
@@ -1369,7 +1369,7 @@ describe("comments in the AST", () => {
   test("are returned with the AST from a JRef parse", () => {
     const { document: { children: [node], comments } } = fromJref(`{ "$ref": "foo" } // done`, "https://example.com/main.jref", { allowComments: true });
 
-    expect(node).toMatchObject({ type: "reference" });
+    expect(node).toMatchObject({ type: "jref-reference" });
     expect(comments).toMatchObject([{ kind: "line", value: " done" }]);
   });
 
@@ -1469,7 +1469,7 @@ describe("hasStatus", () => {
 
     /** @type JrefNode */
     const child = document.children[0];
-    expect(child).toMatchObject({ type: "reference" });
+    expect(child).toMatchObject({ type: "jref-reference" });
   });
 
   test("the JRef version works for JSON documents too", () => {
@@ -1481,7 +1481,8 @@ describe("jref with errors", () => {
   test("a $ref without a value is an invalid reference, with only the syntax error", () => {
     const { document: { children: [node] }, errors } = fromJref(`{ "$ref": }`, "https://example.com/main.jref");
 
-    expect(node).toMatchObject({ type: "invalid-reference", jsonType: "object" });
+    expect(node).toMatchObject({ type: "jref-invalid-reference", children: [{ jsonType: "object" }] });
+    expect(node).not.toHaveProperty("jsonType");
     expect(errors.map((error) => error.ruleId)).toEqual(["value-expected"]);
   });
 
@@ -1490,7 +1491,7 @@ describe("jref with errors", () => {
 
     expect(node).toMatchObject({
       jsonType: "array",
-      children: [{ type: "reference", href: "https://example.com/foo" }, { type: "json-missing" }]
+      children: [{ type: "jref-reference", href: "https://example.com/foo" }, { type: "json-missing" }]
     });
   });
 });
@@ -1502,8 +1503,9 @@ describe("invalid references", () => {
     const result = fromJref(`{ "$ref": "//[" }`, base);
 
     expect(result.document.status).toBe("failure");
-    expect(result.document.children[0]).toMatchObject({ type: "invalid-reference", jsonType: "object" });
+    expect(result.document.children[0]).toMatchObject({ type: "jref-invalid-reference", children: [{ jsonType: "object" }] });
     expect(result.document.children[0]).not.toHaveProperty("href");
+    expect(result.document.children[0]).not.toHaveProperty("jsonType");
     expect(result.errors).toEqual([{
       source: "jref",
       ruleId: "invalid-reference",
@@ -1515,17 +1517,20 @@ describe("invalid references", () => {
     }]);
   });
 
-  test("an invalid reference keeps its properties", () => {
-    const { document: { children: [node] } } = fromJref(`{ "$ref": "//[", "foo": 42 }`, base);
+  test("an invalid reference keeps the object it's written as", () => {
+    const { document } = fromJref(`{ "$ref": "//[", "foo": 42 }`, base);
+    const node = /** @type JrefInvalidReferenceNode */ (document.children[0]);
 
-    expect([...jsonObjectKeys(/** @type JsonNode */ (node))]).toEqual(["$ref", "foo"]);
+    expect(node.type).toBe("jref-invalid-reference");
+    expect([...jsonObjectKeys(node.children[0])]).toEqual(["$ref", "foo"]);
+    expect([...jsonObjectKeys(/** @type JsonNode */ (/** @type unknown */ (node)))], "it isn't JSON, so it has no members").toEqual([]);
   });
 
   test("a reference that doesn't resolve to a URL is an invalid reference", () => {
     const { document: { status, children: [node] }, errors } = fromJref(`{ "$ref": "b" }`, "urn:example:a");
 
     expect(status).toBe("failure");
-    expect(node).toMatchObject({ type: "invalid-reference" });
+    expect(node).toMatchObject({ type: "jref-invalid-reference" });
     expect(errors.map((error) => error.actual)).toEqual(["b"]);
   });
 
@@ -1546,7 +1551,7 @@ describe("invalid references", () => {
     const { document: { children: [node] } } = fromJref(`[{ "$ref": "//[" }, { "$ref": "foo" }]`, base);
 
     expect(node).toMatchObject({
-      children: [{ type: "invalid-reference" }, { type: "reference", href: "https://example.com/foo" }]
+      children: [{ type: "jref-invalid-reference" }, { type: "jref-reference", href: "https://example.com/foo" }]
     });
   });
 
@@ -1566,7 +1571,7 @@ describe("invalid references", () => {
     const result = fromJref(JSON.stringify({ $ref: reference }), "file:///home/me/project/main.jref");
 
     expect(result.document.status).toBe("failure");
-    expect(result.document.children[0]).toMatchObject({ type: "invalid-reference" });
+    expect(result.document.children[0]).toMatchObject({ type: "jref-invalid-reference" });
     expect(result.errors).toMatchObject([{ source: "jref", ruleId: "absolute-file-reference", actual: reference }]);
   });
 
@@ -1578,7 +1583,7 @@ describe("invalid references", () => {
     const result = fromJref(jref, base);
 
     expect(result.document.status).toBe("failure");
-    expect(result.document.children[0]).toMatchObject({ type: "invalid-reference" });
+    expect(result.document.children[0]).toMatchObject({ type: "jref-invalid-reference" });
     expect(result.errors, "at the second $ref's name").toEqual([{
       source: "jref",
       ruleId: "duplicate-reference",
@@ -1594,7 +1599,7 @@ describe("invalid references", () => {
     const result = fromJref(jref, base);
 
     expect(result.document.status).toBe("failure");
-    expect(result.document.children[0]).toMatchObject({ type: "invalid-reference" });
+    expect(result.document.children[0]).toMatchObject({ type: "jref-invalid-reference" });
     expect(result.errors, "at the $ref's value").toEqual([{
       source: "jref",
       ruleId: "non-string-reference",
@@ -1608,12 +1613,13 @@ describe("invalid references", () => {
     expect(jrefSyntaxErrorMessage(errors[0])).toBe("A reference's '$ref' must be a string");
   });
 
-  test("a reference with another property is an invalid reference", () => {
+  test("a reference with another property is still a reference, with an error", () => {
     const result = fromJref(`{ "$ref": "/a", "title": "A" }`, base);
 
     expect(result.document.status).toBe("failure");
-    expect(result.document.children[0]).toMatchObject({ type: "invalid-reference" });
-    expect(result.document.children[0]).not.toHaveProperty("href");
+    const node = /** @type JrefReference<JrefErrorNode> */ (result.document.children[0]);
+    expect(node).toMatchObject({ type: "jref-reference", href: "https://example.com/a" });
+    expect([...jsonObjectKeys(node.children[0])], "it's written with the property").toEqual(["$ref", "title"]);
     expect(result.errors, "at the property's name").toEqual([{
       source: "jref",
       ruleId: "unknown-reference-property",
@@ -1648,7 +1654,7 @@ describe("invalid references", () => {
     const { document: { status, children: [node] } } = fromJref(`{ "$ref": "../other/a.json" }`, "file:///home/me/project/main.jref");
 
     expect(status).toBe("success");
-    expect(node).toMatchObject({ type: "reference", href: "file:///home/me/other/a.json" });
+    expect(node).toMatchObject({ type: "jref-reference", href: "file:///home/me/other/a.json" });
   });
 
   test("the message for an absolute file: URL doesn't say it", () => {

@@ -279,15 +279,15 @@ const convertTest = (test) => {
 };
 
 /**
- * Whether a test can only pass a reference: a `"reference"` type, an
- * object whose `type` is `"reference"`, or an array of only those. A
+ * Whether a test can only pass a reference: a `"jref-reference"` type, an
+ * object whose `type` is `"jref-reference"`, or an array of only those. A
  * function could pass anything, so it isn't one.
  *
  * @type (test: API.JrefTest<any>) => boolean
  */
 const onlyReferences = (test) => Array.isArray(test)
   ? test.length > 0 && test.every(onlyReferences)
-  : test === "reference" || (typeof test === "object" && test !== null && /** @type {{ type?: unknown }} */ (test).type === "reference");
+  : test === "jref-reference" || (typeof test === "object" && test !== null && /** @type {{ type?: unknown }} */ (test).type === "jref-reference");
 
 /** @type (check: API.JrefCheck<any>) => Check */
 const convertCheck = (check) => {

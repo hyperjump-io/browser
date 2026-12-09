@@ -27,7 +27,7 @@ import { browse, jrefFindAll, jrefHref } from "@hyperjump/browser";
 
 const url = "https://swapi.hyperjump.io/api/films/1";
 const film = await browse(session, url, { reference: "manual" });
-const references = await jrefFindAll(session, film, "reference", {
+const references = await jrefFindAll(session, film, "jref-reference", {
   reference: "manual"
 });
 
@@ -38,8 +38,13 @@ for (const reference of references) {
 
 Without `reference: "manual"`, a walk follows every reference it reaches, so it
 never reaches one. A test or a selector that matches only references, like
-`"reference"` or `[type=reference]`, can't find anything then, so the function
-throws a `TypeError` instead of walking.
+`"jref-reference"` or `[type=jref-reference]`, can't find anything then, so the
+function throws a `TypeError` instead of walking.
+
+A reference isn't JSON, so a walk doesn't go into it, even with
+`reference: "manual"`. To the `jref` functions, it's a value without members,
+and `jrefValue` and `jrefJsonType` throw an `ERR_NOT_JSON` error for one. Use
+`jrefHref` to read it, and `jrefFollow` to get what it leads to.
 
 `jrefStep` and the iterators take it too, so
 `jrefStep(session, "homeworld", luke, { reference: "manual" })` is the
@@ -65,8 +70,8 @@ homeworld https://swapi.hyperjump.io/api/planets/1
 ```
 
 `jrefHref` throws a `TypeError` for a target that isn't a reference. A test
-like `"reference"` only finds references, so the first example doesn't need to
-check.
+like `"jref-reference"` only finds references, so the first example doesn't
+need to check.
 
 ## Follow a reference
 
@@ -156,7 +161,7 @@ one with `jrefFollow`. `jrefLocation` gives you the URL of where a reference is:
 ```typescript
 import { jrefFindAll, jrefFollow, jrefLocation } from "@hyperjump/browser";
 
-const references = await jrefFindAll(session, film, "reference", {
+const references = await jrefFindAll(session, film, "jref-reference", {
   reference: "manual"
 });
 
@@ -214,7 +219,7 @@ import { visit } from "unist-util-visit";
 const followReferences = (session: Hyperjump) =>
   async (tree: JrefDocumentNode) => {
     const hrefs: string[] = [];
-    visit(tree, "reference", (reference) => {
+    visit(tree, "jref-reference", (reference) => {
       hrefs.push(reference.href);
     });
 

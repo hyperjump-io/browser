@@ -1,5 +1,6 @@
 import type { Position } from "unist";
 import type {
+  JrefReferenceNode,
   Json,
   JsonDocumentNode,
   JsonErrorNode,
@@ -160,7 +161,8 @@ export type ToJsonOptions = {
 };
 
 /**
- * Stringify a JsonNode to a JSON string.
+ * Stringify a JsonNode to a JSON string. A node that isn't JSON, like a
+ * reference, is written as its one child, the JSON it's written as.
  *
  * A tree from a failed parse can contain values that JSON can't represent.
  * Like `JSON.stringify` does with `undefined`, a {@link JsonMissingNode} is
@@ -171,14 +173,25 @@ export type ToJsonOptions = {
  * @throws An `Error` whose `cause.code` is `ERR_INVALID_VALUE` if the tree
  * contains a {@link JsonInvalidNode}. Its `url` is the node's location.
  */
-export const toJson: (node: JsonNode<unknown, JsonErrorNode> | JsonErrorNode, options?: ToJsonOptions) => string;
+export const toJson: (node: AnyJsonNode | JsonErrorNode | WrittenAsJsonNode, options?: ToJsonOptions) => string;
 
 /**
- * Any JSON AST node. The utilities take the type of the node you give them
- * rather than inferring its annotations, so they work with any annotated tree,
- * such as a JRef or JSON Schema AST.
+ * A node that isn't JSON, like a reference, whose one child is the JSON
+ * it's written as
  */
-export type AnyJsonNode = JsonNode<unknown, unknown, unknown>;
+export type WrittenAsJsonNode = {
+  type: string;
+  children: [unknown];
+  location: string;
+};
+
+/**
+ * Any JSON AST node, or a reference. The utilities take the type of the node
+ * you give them rather than inferring its annotations, so they work with any
+ * annotated tree, such as a JRef or JSON Schema AST. A reference isn't JSON,
+ * so it has no members: to them, it's a scalar.
+ */
+export type AnyJsonNode = JsonNode<unknown, unknown, unknown> | JrefReferenceNode<unknown, unknown>;
 
 /**
  * The type of the values of an object node and the items of an array node.
@@ -203,7 +216,8 @@ export type JsonMemberValue<N> = Exclude<JsonMember<N>, JsonMissingNode> | (Json
  * - `ERR_POINTER_NOT_FOUND`: the property or item doesn't exist
  * - `ERR_POINTER_INVALID_INDEX`: the key isn't an array index
  * - `ERR_POINTER_DUPLICATE_PROPERTY`: the object has the property twice
- * - `ERR_POINTER_NOT_INDEXABLE`: the node isn't an object or an array
+ * - `ERR_POINTER_NOT_INDEXABLE`: the node isn't an object or an array,
+ *   like a reference
  */
 export const jsonStep: <N extends AnyJsonNode>(key: string, node: N) => JsonMemberValue<N>;
 
@@ -221,8 +235,8 @@ export const jsonPointerGet: <N extends AnyJsonNode>(pointer: string, tree: N) =
 
 /**
  * The value of a node as a JavaScript value. Arrays and objects are copied.
- * References aren't followed, so a reference in a JRef tree is the object it
- * was written as.
+ * References aren't followed, so a reference is the JSON it's written as,
+ * its one child, like the `{ "$ref": ... }` object of a JRef reference.
  *
  * In a tree from a parse whose status is `failure`, a value that couldn't be
  * parsed ({@link JsonErrorNode}) is left out when it's a property value and is
@@ -231,7 +245,15 @@ export const jsonPointerGet: <N extends AnyJsonNode>(pointer: string, tree: N) =
  *
  * A property's name ({@link JsonPropertyNameNode}) is a string.
  */
-export const jsonValue: <N extends AnyJsonNode | JsonPropertyNameNode>(node: N) => JsonTypeValue[N["jsonType"]];
+export const jsonValue: <N extends AnyJsonNode | JsonPropertyNameNode>(node: N) => JsonValueOf<N>;
+
+/**
+ * The JavaScript value of node `N`: of its `jsonType`, or of its one child
+ * if it isn't JSON, like a reference
+ */
+export type JsonValueOf<N> = N extends { jsonType: infer T extends keyof JsonTypeValue } ? JsonTypeValue[T]
+  : N extends { children: [infer C] } ? JsonValueOf<C>
+  : Json;
 
 /**
  * The JavaScript value of a node of each `jsonType`. A node whose `jsonType`

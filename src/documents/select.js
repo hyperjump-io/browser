@@ -210,14 +210,14 @@ const selectTarget = async (selection, target, key, depth, states) => {
 };
 
 /**
- * Whether a complex selector can only match under a reference or at one,
- * which a walk that follows references never reaches: a compound of the
- * `reference` type, or with `[type=reference]`
+ * Whether a complex selector can only match at a reference, which a walk
+ * that follows references never reaches: a compound of the
+ * `jref-reference` type, or with `[type=jref-reference]`
  *
  * @type (complex: Complex) => boolean
  */
-const needsReference = (complex) => complex.compounds.some((compound) => compound.type === "reference"
-  || compound.attributes.some((attribute) => attribute.name === "type" && attribute.value === "reference"));
+const needsReference = (complex) => complex.compounds.some((compound) => compound.type === "jref-reference"
+  || compound.attributes.some((attribute) => attribute.name === "type" && attribute.value === "jref-reference"));
 
 /** @type (states: Map<string, State>, state: State) => void */
 const addState = (states, state) => {

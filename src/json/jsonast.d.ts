@@ -96,6 +96,28 @@ export type JsonNode<A = { type: "json" }, X = never, P = unknown> = A & (
 );
 
 /**
+ * A reference: a value that's another value, at `href`. It isn't JSON, so
+ * it has no `jsonType`, and to the browser's walks and steps it's a scalar.
+ * Its one child is the JSON it's written as, like JRef's `{ "$ref": ... }`
+ * object, which `toJson` and `jsonValue` write, and which unist tooling
+ * goes through. A media type with references makes these, so they're all
+ * followed the same way. `A` is its annotations and `C` is its child's
+ * type.
+ */
+export type JrefReferenceNode<A = unknown, C = JsonNode> = A & {
+  type: "jref-reference";
+  /** It isn't JSON */
+  jsonType?: undefined;
+  /** The URL it refers to, resolved against its document's URL */
+  href: string;
+  /** The JSON it's written as */
+  children: [C];
+  location: string;
+  data?: Data;
+  position?: Position;
+};
+
+/**
  * A value that isn't valid JSON, such as `NaN`, `True`, or `01`. Only a parse
  * whose status is `failure` produces these.
  */

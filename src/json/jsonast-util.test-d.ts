@@ -1,7 +1,7 @@
 // What jsonValue's types say a node's value is. It's only
 // type-checked.
 import { fromJs, jsonValue } from "../index.js";
-import type { Json, JsonPropertyNameNode } from "../index.js";
+import type { JrefReference, Json, JsonPropertyNameNode } from "../index.js";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 const yes = <T extends true>(_is?: T) => {};
@@ -32,3 +32,7 @@ if (node.jsonType !== "object") {
 declare const name: JsonPropertyNameNode;
 const nameValue = jsonValue(name);
 yes<Equal<typeof nameValue, string>>();
+
+// A reference's value is the object it's written as
+declare const reference: JrefReference;
+yes<Equal<ReturnType<typeof jsonValue<typeof reference>>, Record<string, Json>>>();

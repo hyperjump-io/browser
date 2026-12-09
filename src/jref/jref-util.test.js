@@ -1,9 +1,10 @@
 import { describe, test, expect } from "vitest";
 import { fromJref } from "./jref-util.js";
-import { jsonStep, toJson } from "../json/jsonast-util.js";
+import { jsonObjectKeys, jsonStep, jsonValue, toJson } from "../json/jsonast-util.js";
+import { coded } from "../test-helpers/errors.js";
 
 /**
- * @import { JrefNode } from "./jref-ast.d.ts"
+ * @import { JrefInvalidReferenceNode, JrefNode, JrefReference } from "./jref-ast.d.ts"
  */
 
 describe("JRef", () => {
@@ -112,40 +113,50 @@ describe("JRef", () => {
       test("reference", () => {
         const subject = fromJref(`{ "$ref": "./foo" }`, testContext).document.children[0];
         expect(subject).to.eql({
-          type: "reference",
-          jsonType: "object",
+          type: "jref-reference",
+          href: "https://test.hyperjump.com/foo",
           children: [
             {
-              type: "json-property",
+              type: "json",
+              jsonType: "object",
               children: [
                 {
-                  type: "json-property-name",
-                  jsonType: "string",
-                  value: "$ref",
+                  type: "json-property",
+                  children: [
+                    {
+                      type: "json-property-name",
+                      jsonType: "string",
+                      value: "$ref",
+                      position: {
+                        start: { line: 1, column: 3, offset: 2 },
+                        end: { line: 1, column: 9, offset: 8 }
+                      }
+                    },
+                    {
+                      type: "json",
+                      jsonType: "string",
+                      value: "./foo",
+                      location: `${testContext}#/$ref`,
+                      position: {
+                        start: { line: 1, column: 11, offset: 10 },
+                        end: { line: 1, column: 18, offset: 17 }
+                      }
+                    }
+                  ],
                   position: {
                     start: { line: 1, column: 3, offset: 2 },
-                    end: { line: 1, column: 9, offset: 8 }
-                  }
-                },
-                {
-                  type: "json",
-                  jsonType: "string",
-                  value: "./foo",
-                  location: `${testContext}#/$ref`,
-                  position: {
-                    start: { line: 1, column: 11, offset: 10 },
                     end: { line: 1, column: 18, offset: 17 }
                   }
                 }
               ],
+              location: `${testContext}#`,
               position: {
-                start: { line: 1, column: 3, offset: 2 },
-                end: { line: 1, column: 18, offset: 17 }
+                start: { line: 1, column: 1, offset: 0 },
+                end: { line: 1, column: 20, offset: 19 }
               }
             }
           ],
           location: `${testContext}#`,
-          href: "https://test.hyperjump.com/foo",
           position: {
             start: { line: 1, column: 1, offset: 0 },
             end: { line: 1, column: 20, offset: 19 }
@@ -205,40 +216,50 @@ describe("JRef", () => {
           jsonType: "array",
           children: [
             {
-              type: "reference",
-              jsonType: "object",
+              type: "jref-reference",
+              href: "https://test.hyperjump.com/foo",
               children: [
                 {
-                  type: "json-property",
+                  type: "json",
+                  jsonType: "object",
                   children: [
                     {
-                      type: "json-property-name",
-                      jsonType: "string",
-                      value: "$ref",
+                      type: "json-property",
+                      children: [
+                        {
+                          type: "json-property-name",
+                          jsonType: "string",
+                          value: "$ref",
+                          position: {
+                            start: { line: 2, column: 5, offset: 6 },
+                            end: { line: 2, column: 11, offset: 12 }
+                          }
+                        },
+                        {
+                          type: "json",
+                          jsonType: "string",
+                          value: "./foo",
+                          location: `${testContext}#/0/$ref`,
+                          position: {
+                            start: { line: 2, column: 13, offset: 14 },
+                            end: { line: 2, column: 20, offset: 21 }
+                          }
+                        }
+                      ],
                       position: {
                         start: { line: 2, column: 5, offset: 6 },
-                        end: { line: 2, column: 11, offset: 12 }
-                      }
-                    },
-                    {
-                      type: "json",
-                      jsonType: "string",
-                      value: "./foo",
-                      location: `${testContext}#/0/$ref`,
-                      position: {
-                        start: { line: 2, column: 13, offset: 14 },
                         end: { line: 2, column: 20, offset: 21 }
                       }
                     }
                   ],
+                  location: `${testContext}#/0`,
                   position: {
-                    start: { line: 2, column: 5, offset: 6 },
-                    end: { line: 2, column: 20, offset: 21 }
+                    start: { line: 2, column: 3, offset: 4 },
+                    end: { line: 2, column: 22, offset: 23 }
                   }
                 }
               ],
               location: `${testContext}#/0`,
-              href: "https://test.hyperjump.com/foo",
               position: {
                 start: { line: 2, column: 3, offset: 4 },
                 end: { line: 2, column: 22, offset: 23 }
@@ -335,40 +356,50 @@ describe("JRef", () => {
                   }
                 },
                 {
-                  type: "reference",
-                  jsonType: "object",
+                  type: "jref-reference",
+                  href: "https://test.hyperjump.com/foo",
                   children: [
                     {
-                      type: "json-property",
+                      type: "json",
+                      jsonType: "object",
                       children: [
                         {
-                          type: "json-property-name",
-                          jsonType: "string",
-                          value: "$ref",
+                          type: "json-property",
+                          children: [
+                            {
+                              type: "json-property-name",
+                              jsonType: "string",
+                              value: "$ref",
+                              position: {
+                                start: { line: 2, column: 12, offset: 13 },
+                                end: { line: 2, column: 18, offset: 19 }
+                              }
+                            },
+                            {
+                              type: "json",
+                              jsonType: "string",
+                              value: "./foo",
+                              location: `${testContext}#/foo/$ref`,
+                              position: {
+                                start: { line: 2, column: 20, offset: 21 },
+                                end: { line: 2, column: 27, offset: 28 }
+                              }
+                            }
+                          ],
                           position: {
                             start: { line: 2, column: 12, offset: 13 },
-                            end: { line: 2, column: 18, offset: 19 }
-                          }
-                        },
-                        {
-                          type: "json",
-                          jsonType: "string",
-                          value: "./foo",
-                          location: `${testContext}#/foo/$ref`,
-                          position: {
-                            start: { line: 2, column: 20, offset: 21 },
                             end: { line: 2, column: 27, offset: 28 }
                           }
                         }
                       ],
+                      location: `${testContext}#/foo`,
                       position: {
-                        start: { line: 2, column: 12, offset: 13 },
-                        end: { line: 2, column: 27, offset: 28 }
+                        start: { line: 2, column: 10, offset: 11 },
+                        end: { line: 2, column: 29, offset: 30 }
                       }
                     }
                   ],
                   location: `${testContext}#/foo`,
-                  href: "https://test.hyperjump.com/foo",
                   position: {
                     start: { line: 2, column: 10, offset: 11 },
                     end: { line: 2, column: 29, offset: 30 }
@@ -389,15 +420,26 @@ describe("JRef", () => {
         });
       });
 
-      test("reference in the properties of an invalid reference", () => {
-        const subject = /** @type JrefNode */ (fromJref(`{ "$ref": "./foo", "bar": { "$ref": "./bar" } }`, testContext).document.children[0]);
-        expect(subject).to.include({ type: "invalid-reference" });
-        expect(jsonStep("bar", subject)).to.include({ type: "reference", href: "https://test.hyperjump.com/bar" });
+      test("reference in the other properties of a reference", () => {
+        const subject = /** @type JrefReference */ (fromJref(`{ "$ref": "./foo", "bar": { "$ref": "./bar" } }`, testContext).document.children[0]);
+        expect(subject).to.include({ type: "jref-reference", href: "https://test.hyperjump.com/foo" });
+        expect(jsonStep("bar", subject.children[0])).to.include({ type: "jref-reference", href: "https://test.hyperjump.com/bar" });
+      });
+
+      test("a reference isn't JSON, so it has no members, and it's written as its object", () => {
+        const subject = /** @type JrefReference */ (fromJref(`{ "$ref": "./foo" }`, testContext).document.children[0]);
+        expect(subject).not.to.have.property("jsonType");
+        expect([...jsonObjectKeys(subject)]).to.eql([]);
+        expect(() => jsonStep("$ref", subject)).toThrow(coded("ERR_POINTER_NOT_INDEXABLE", `${testContext}#/$ref`));
+        expect(jsonValue(subject)).to.eql({ $ref: "./foo" });
+        expect(toJson(subject)).to.equal(`{"$ref":"./foo"}`);
       });
 
       test("$ref that isn't a string", () => {
-        const subject = fromJref(`{ "$ref": 42 }`, testContext).document.children[0];
-        expect(subject).to.include({ type: "invalid-reference" });
+        const subject = /** @type JrefInvalidReferenceNode */ (fromJref(`{ "$ref": 42 }`, testContext).document.children[0]);
+        expect(subject).to.include({ type: "jref-invalid-reference" });
+        expect(subject).not.to.have.property("href");
+        expect(toJson(subject)).to.equal(`{"$ref":42}`);
       });
     });
   });
@@ -472,28 +514,34 @@ describe("JRef", () => {
       test("reference", () => {
         /** @type JrefNode */
         const node = {
-          type: "reference",
-          jsonType: "object",
+          type: "jref-reference",
+          href: "https://test.hyperjump.com/foo",
           children: [
             {
-              type: "json-property",
+              type: "json",
+              jsonType: "object",
               children: [
                 {
-                  type: "json-property-name",
-                  jsonType: "string",
-                  value: "$ref"
-                },
-                {
-                  type: "json",
-                  jsonType: "string",
-                  value: "./foo",
-                  location: `${testContext}#/$ref`
+                  type: "json-property",
+                  children: [
+                    {
+                      type: "json-property-name",
+                      jsonType: "string",
+                      value: "$ref"
+                    },
+                    {
+                      type: "json",
+                      jsonType: "string",
+                      value: "./foo",
+                      location: `${testContext}#/$ref`
+                    }
+                  ]
                 }
-              ]
+              ],
+              location: `${testContext}#`
             }
           ],
-          location: `${testContext}#`,
-          href: "https://test.hyperjump.com/foo"
+          location: `${testContext}#`
         };
         const subject = toJson(node);
         expect(subject).to.equal(`{"$ref":"./foo"}`);
@@ -551,28 +599,34 @@ describe("JRef", () => {
               location: `${testContext}#/0`
             },
             {
-              type: "reference",
-              jsonType: "object",
+              type: "jref-reference",
+              href: "https://test.hyperjump.com/foo",
               children: [
                 {
-                  type: "json-property",
+                  type: "json",
+                  jsonType: "object",
                   children: [
                     {
-                      type: "json-property-name",
-                      jsonType: "string",
-                      value: "$ref"
-                    },
-                    {
-                      type: "json",
-                      jsonType: "string",
-                      value: "./foo",
-                      location: `${testContext}#/$ref`
+                      type: "json-property",
+                      children: [
+                        {
+                          type: "json-property-name",
+                          jsonType: "string",
+                          value: "$ref"
+                        },
+                        {
+                          type: "json",
+                          jsonType: "string",
+                          value: "./foo",
+                          location: `${testContext}#/$ref`
+                        }
+                      ]
                     }
-                  ]
+                  ],
+                  location: `${testContext}#/1`
                 }
               ],
-              location: `${testContext}#/1`,
-              href: "https://test.hyperjump.com/foo"
+              location: `${testContext}#/1`
             },
             {
               type: "json",
@@ -661,28 +715,34 @@ describe("JRef", () => {
                   value: "bar"
                 },
                 {
-                  type: "reference",
-                  jsonType: "object",
+                  type: "jref-reference",
+                  href: "https://test.hyperjump.com/foo",
                   children: [
                     {
-                      type: "json-property",
+                      type: "json",
+                      jsonType: "object",
                       children: [
                         {
-                          type: "json-property-name",
-                          jsonType: "string",
-                          value: "$ref"
-                        },
-                        {
-                          type: "json",
-                          jsonType: "string",
-                          value: "./foo",
-                          location: `${testContext}#/$ref`
+                          type: "json-property",
+                          children: [
+                            {
+                              type: "json-property-name",
+                              jsonType: "string",
+                              value: "$ref"
+                            },
+                            {
+                              type: "json",
+                              jsonType: "string",
+                              value: "./foo",
+                              location: `${testContext}#/$ref`
+                            }
+                          ]
                         }
-                      ]
+                      ],
+                      location: `${testContext}#/bar`
                     }
                   ],
-                  location: `${testContext}#/bar`,
-                  href: "https://test.hyperjump.com/foo"
+                  location: `${testContext}#/bar`
                 }
               ]
             }
@@ -726,27 +786,33 @@ describe("JRef", () => {
                   value: "bar"
                 },
                 {
-                  type: "reference",
-                  jsonType: "object",
+                  type: "jref-reference",
+                  href: "https://test.hyperjump.com/foo",
                   children: [
                     {
-                      type: "json-property",
+                      type: "json",
+                      jsonType: "object",
                       children: [
                         {
-                          type: "json-property-name",
-                          jsonType: "string",
-                          value: "$ref"
-                        },
-                        {
-                          type: "json",
-                          jsonType: "string",
-                          value: "./foo",
-                          location: `${testContext}#/$ref`
+                          type: "json-property",
+                          children: [
+                            {
+                              type: "json-property-name",
+                              jsonType: "string",
+                              value: "$ref"
+                            },
+                            {
+                              type: "json",
+                              jsonType: "string",
+                              value: "./foo",
+                              location: `${testContext}#/$ref`
+                            }
+                          ]
                         }
-                      ]
+                      ],
+                      location: `${testContext}#/bar`
                     }
                   ],
-                  href: "https://test.hyperjump.com/foo",
                   location: `${testContext}#/bar`
                 }
               ]

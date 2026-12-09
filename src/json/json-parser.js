@@ -108,9 +108,10 @@ const FEW_PROPERTIES = 8;
  *
  * `onObject` is told of each object when it's parsed, inner ones first, so
  * `fromJref` makes references while the object is still in the CPU's cache.
- * It's told, not asked: what it returns isn't used.
+ * A node it returns is in the object's place, so a reference can have the
+ * object as its child.
  *
- * @type (text: string, url: string, options?: JsonOptions, onObject?: (node: JsonTolerantObjectNode) => void) => ParsedJson
+ * @type (text: string, url: string, options?: JsonOptions, onObject?: (node: JsonTolerantObjectNode) => unknown) => ParsedJson
  */
 export const parseJson = (text, url, options = {}, onObject) => {
   /** @type SyntaxError[] */
@@ -711,9 +712,11 @@ export const parseJson = (text, url, options = {}, onObject) => {
     if (warnings.length > warningsBefore) {
       /** @type {{ duplicateNames?: true }} */ (container).duplicateNames = true;
     }
-    if (jsonType === "object" && onObject) {
-      onObject(/** @type JsonTolerantObjectNode */ (container));
-    }
+    // What's in the object's place, which the types of the nodes here don't
+    // say, since only `fromJref` makes it something else
+    const node = jsonType === "object" && onObject
+      ? /** @type JsonTolerantNode */ (onObject(/** @type JsonTolerantObjectNode */ (container)) ?? container)
+      : container;
 
     if (isClosed) {
       next();
@@ -721,7 +724,7 @@ export const parseJson = (text, url, options = {}, onObject) => {
       reportNotClosed(jsonType === "object" ? "brace-not-closed" : "bracket-not-closed", container, lastItem);
     }
     depth--;
-    return container;
+    return node;
   };
 
   /** @type (valueLocation: string, isArrayItem?: boolean) => JsonTolerantNode | JsonInvalidNode | undefined */

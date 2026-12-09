@@ -56,10 +56,10 @@ describe("stepping", () => {
       const { session, requests } = site({ "/a": { other: { $ref: "/b" } }, "/b": 1 });
       const subject = await browse(session, "https://a.test/a");
       const other = await jrefStep(session, "other", subject, { reference: "manual" });
-      expect(other.node).to.include({ type: "reference", href: "https://a.test/b" });
+      expect(other.node).to.include({ type: "jref-reference", href: "https://a.test/b" });
       expect(other.document).to.equal(subject.document);
       expect(requests).to.eql(["/a"]);
-      const href = other.node.type === "reference" ? other.node.href : "";
+      const href = other.node.type === "jref-reference" ? other.node.href : "";
       expect(toJson((await browse(session, href, { referencedFrom: other })).node), "and it can be followed from").to.equal(`1`);
     });
 
@@ -94,7 +94,7 @@ describe("stepping", () => {
 
       /** @type string[] */
       const hrefs = [];
-      visit(tree, "reference", (node) => {
+      visit(tree, "jref-reference", (node) => {
         hrefs.push(/** @type {{ href: string }} */ (/** @type unknown */ (node)).href);
       });
       expect(hrefs).to.eql(["https://a.test/b", "https://a.test/c"]);
@@ -261,20 +261,20 @@ describe("stepping", () => {
         expect(value.document).to.equal(subject.document);
         entries.push([key, value.node.type]);
       }
-      expect(entries).to.eql([["a", "json"], ["b", "reference"]]);
+      expect(entries).to.eql([["a", "json"], ["b", "jref-reference"]]);
 
       const values = [];
       for await (const value of jrefObjectValues(session, subject, { reference: "manual" })) {
         values.push(value.node.type);
       }
-      expect(values).to.eql(["json", "reference"]);
+      expect(values).to.eql(["json", "jref-reference"]);
       expect(requests).to.eql(["/a"]);
 
       const items = [];
       for await (const item of jrefArrayIter(session, await browse(session, "https://a.test/b"), { reference: "manual" })) {
         items.push(item.node.type);
       }
-      expect(items).to.eql(["reference"]);
+      expect(items).to.eql(["jref-reference"]);
       expect(requests).to.eql(["/a", "/b"]);
     });
 
@@ -388,15 +388,17 @@ describe("stepping", () => {
       expect(await jrefJsonType(session, reference)).to.equal("array");
     });
 
-    test("with reference: \"manual\", the reference is read as it's written", async () => {
+    test("with reference: \"manual\", the reference is a scalar that isn't JSON", async () => {
       const { session, reference, requests } = await referenceAt("b");
       const manual = /** @type const */ ({ reference: "manual" });
-      expect(toJson((await jrefStep(session, "$ref", reference, manual)).node)).to.equal(`"/b"`);
-      expect(await Array.fromAsync(jrefObjectKeys(session, reference, manual))).to.eql(["$ref"]);
-      expect(await jrefObjectHas(session, "$ref", reference, manual)).to.equal(true);
-      expect((await Array.fromAsync(jrefObjectEntries(session, reference, manual))).map(([key]) => key)).to.eql(["$ref"]);
-      await expect(jrefValue(session, reference, manual)).rejects.toThrow(coded("ERR_STRUCTURED_VALUE", "https://a.test/a#/b"));
-      expect(await jrefJsonType(session, reference, manual)).to.equal("object");
+      await expect(jrefStep(session, "$ref", reference, manual)).rejects.toThrow(coded("ERR_POINTER_NOT_INDEXABLE", "https://a.test/a#/b/$ref"));
+      expect(await Array.fromAsync(jrefObjectKeys(session, reference, manual))).to.eql([]);
+      expect(await jrefObjectHas(session, "$ref", reference, manual)).to.equal(false);
+      expect(await Array.fromAsync(jrefObjectEntries(session, reference, manual))).to.eql([]);
+      await expect(jrefValue(session, reference, manual)).rejects.toThrow(coded("ERR_NOT_JSON", "https://a.test/a#/b"));
+      await expect(jrefValue(session, reference, manual)).rejects.toThrow("Can't get the value of a reference at https://a.test/a#/b. Follow it with jrefFollow, or get its URL with jrefHref.");
+      await expect(jrefJsonType(session, reference, manual)).rejects.toThrow(coded("ERR_NOT_JSON", "https://a.test/a#/b"));
+      expect(toJson(reference.node), "it's written as its object").to.equal(`{"$ref":"/b"}`);
       expect(requests).to.eql(["/a"]);
     });
 
@@ -529,7 +531,7 @@ describe("stepping", () => {
         expect(target.document).to.equal(subject.document);
         visited.push(`${key} ${target.node.type}`);
       }, { reference: "manual" });
-      expect(visited.slice(0, 3)).to.eql(["undefined json", "a json", "b reference"]);
+      expect(visited.slice(0, 3)).to.eql(["undefined json", "a json", "b jref-reference"]);
       expect(requests).to.eql(["/a"]);
     });
 
@@ -550,9 +552,9 @@ describe("stepping", () => {
     test("jrefFind and jrefFindAll find references by type", async () => {
       const { session, requests } = site({ "/a": { a: { $ref: "/b" }, b: [{ $ref: "/c" }] } });
       const subject = await browse(session, "https://a.test/a");
-      const first = await jrefFind(session, subject, "reference", { reference: "manual" });
+      const first = await jrefFind(session, subject, "jref-reference", { reference: "manual" });
       expect(first?.node).to.include({ href: "https://a.test/b" });
-      const all = await jrefFindAll(session, subject, "reference", { reference: "manual" });
+      const all = await jrefFindAll(session, subject, "jref-reference", { reference: "manual" });
       expect(all.map(({ node }) => node.href)).to.eql(["https://a.test/b", "https://a.test/c"]);
       expect(all.every(({ document }) => document === subject.document)).to.equal(true);
       expect(requests).to.eql(["/a"]);
@@ -562,8 +564,8 @@ describe("stepping", () => {
       const { session, requests } = site({ "/a": { a: { $ref: "/b" }, b: [{ $ref: "/c" }] } });
       const subject = await browse(session, "https://a.test/a");
       const a = await jrefSelect(session, "> [key=a]", subject, { reference: "manual" });
-      expect(a?.node).to.include({ type: "reference", href: "https://a.test/b" });
-      const all = await jrefSelectAll(session, "[type=reference]", subject, { reference: "manual" });
+      expect(a?.node).to.include({ type: "jref-reference", href: "https://a.test/b" });
+      const all = await jrefSelectAll(session, "[type=jref-reference]", subject, { reference: "manual" });
       expect(all.map(({ node }) => node.location)).to.eql(["https://a.test/a#/a", "https://a.test/a#/b/0"]);
       expect(requests).to.eql(["/a"]);
     });
@@ -574,13 +576,13 @@ describe("stepping", () => {
       const start = await browse(session, "https://a.test/a#/a", { reference: "manual" });
       const message = `A walk that follows references never reaches one, so a test that only passes a reference can't match anything. To find references, pass reference: "manual".`;
 
-      await expect(jrefFindAll(session, subject, "reference")).rejects.toThrow(TypeError);
-      await expect(jrefFindAll(session, subject, "reference")).rejects.toThrow(message);
-      await expect(jrefFind(session, start, { type: "reference" })).rejects.toThrow(TypeError);
-      await expect(jrefVisit(session, subject, ["reference", { type: "reference", href: "https://a.test/b" }], () => {})).rejects.toThrow(TypeError);
-      await expect(jrefSelectAll(session, "[type=reference]", subject)).rejects.toThrow(`A walk that follows references never reaches one, so '[type=reference]' can't match anything. To find references, pass reference: "manual".`);
-      await expect(jrefSelect(session, ":scope[type=reference] > [key=$ref]", start)).rejects.toThrow(TypeError);
-      await expect(jrefSelect(session, "reference, > [key=a] reference", subject)).rejects.toThrow(TypeError);
+      await expect(jrefFindAll(session, subject, "jref-reference")).rejects.toThrow(TypeError);
+      await expect(jrefFindAll(session, subject, "jref-reference")).rejects.toThrow(message);
+      await expect(jrefFind(session, start, { type: "jref-reference" })).rejects.toThrow(TypeError);
+      await expect(jrefVisit(session, subject, ["jref-reference", { type: "jref-reference", href: "https://a.test/b" }], () => {})).rejects.toThrow(TypeError);
+      await expect(jrefSelectAll(session, "[type=jref-reference]", subject)).rejects.toThrow(`A walk that follows references never reaches one, so '[type=jref-reference]' can't match anything. To find references, pass reference: "manual".`);
+      await expect(jrefSelect(session, ":scope[type=jref-reference] > [key=$ref]", start)).rejects.toThrow(TypeError);
+      await expect(jrefSelect(session, "jref-reference, > [key=a] jref-reference", subject)).rejects.toThrow(TypeError);
       expect(requests).to.eql(["/a"]);
     });
 
@@ -588,9 +590,9 @@ describe("stepping", () => {
       const { session } = site({ "/a": { a: { $ref: "/b" } }, "/b": 2 });
       const subject = await browse(session, "https://a.test/a");
 
-      expect(await jrefFindAll(session, subject, ["reference", "json"])).to.have.length(2);
-      expect(await jrefFindAll(session, subject, (target) => /** @type {{ type: string }} */ (target.node).type === "reference")).to.eql([]);
-      expect(await jrefSelectAll(session, "[type=reference], > [key=a]", subject)).to.have.length(1);
+      expect(await jrefFindAll(session, subject, ["jref-reference", "json"])).to.have.length(2);
+      expect(await jrefFindAll(session, subject, (target) => /** @type {{ type: string }} */ (target.node).type === "jref-reference")).to.eql([]);
+      expect(await jrefSelectAll(session, "[type=jref-reference], > [key=a]", subject)).to.have.length(1);
     });
   });
 });

@@ -96,30 +96,33 @@ reading the intent, like a trailing comma), or `failure`.
     for values that can't be changed after they're built, and typing a
     reviver means typing a fold.
 - `fromJref` makes each object with a `$ref` a reference as the parser
-  makes the object. The parser tells it of each one, inner ones
-  first, and doesn't use what it returns, so it's an event and not a
-  reviver, and it isn't exported. `fromJref` takes about as long as
-  `fromJson`, and the event costs `fromJson` nothing measurable.
+  makes the object. The parser tells it of each object, inner ones
+  first, and a node it returns is in the object's place. It's only for
+  objects, so it isn't a reviver, and it isn't exported. `fromJref` takes
+  about as long as `fromJson`, and the hook costs `fromJson` nothing
+  measurable.
   - A second pass over the tree was rejected. It cost 4–11%, mostly
     reading the tree again after it's left the CPU's cache.
   - A private reviver was rejected. It's a fold, and calling it at every
     node made `fromJson` up to 7% slower.
 - A `$ref` that doesn't resolve with `URL.parse`, like `b` against
-  `urn:example:a`, makes its object an `invalid-reference`, with a
+  `urn:example:a`, makes a `jref-invalid-reference`, with a
   `JrefSyntaxError`, and the status `failure`. So every reference in a
   `success` or `recovered` tree can be followed.
 - An object with a `$ref` that isn't a string, like `{ "$ref": 42 }`, is
-  a `non-string-reference`, and each property of a reference other than
-  `$ref` is an `unknown-reference-property`. Both make the object an
-  `invalid-reference`. The JRef spec says every object with a `$ref` is a
-  reference, and leaves what other properties do undefined. JRef defines
-  none, so an error keeps a document from depending on what one means.
+  a `non-string-reference`, which makes a `jref-invalid-reference`. Each
+  property of a reference other than `$ref` is an
+  `unknown-reference-property`, and the reference is still one, with the
+  property in its object. The JRef spec says every object with a `$ref`
+  is a reference, and leaves what other properties do undefined. JRef
+  defines none, so an error keeps a document from depending on what one
+  means.
   - Ignoring other properties, as the JSON Reference drafts and v1 do, was
     rejected. A document whose properties mean something to one reader
     would read as valid everywhere else.
   - A plain object for a `$ref` that isn't a string was rejected. A typo'd
     reference would be read as data without an error.
-- A `$ref` whose value couldn't be parsed makes an `invalid-reference`
+- A `$ref` whose value couldn't be parsed makes a `jref-invalid-reference`
   with only its JSON syntax error, which says what's wrong.
 - A `$ref` that's an absolute `file:` URL is an `absolute-file-reference`
   (see [`file:` from `file:`](file-references.md#absolute-file-urls)).
@@ -134,6 +137,36 @@ reading the intent, like a trailing comma), or `failure`.
   - `"invalid-reference"` as a `JsonSyntaxErrorCode` was rejected. The
     JSON parser never makes it.
 
+## References
+
+- A reference is a `JrefReferenceNode`: `type: "jref-reference"`, an
+  `href`, and one child, the JSON it's written as, like JRef's
+  `{ "$ref": ... }` object. Every media type with references makes it,
+  with its own annotations and its own child, so `browse`, the walks, and
+  unist tooling find all of them the same way.
+  - An object with `jsonType: "object"` and an `href` was rejected. A
+    reference isn't JSON, so the walks went into it and
+    `jrefObjectKeys` gave `["$ref"]`, and a property next to the `$ref`
+    was a member of a value that's somewhere else.
+  - An object with the other properties beside its `$ref` in an
+    `otherProperties` list was rejected. unist tooling doesn't go
+    through it, and the tree isn't the document as it's written.
+  - A reference type for each media type, like JSON Schema's own, was
+    rejected. Each one would need its own `follow`.
+- A reference has no `jsonType`, so to the member functions and the walks
+  it's a scalar, even with `reference: "manual"`. `jrefJsonType` and
+  `jrefValue` throw `ERR_NOT_JSON` for one, keyed on the missing
+  `jsonType`, not on its `type`, and code tells one with
+  `jrefIsReference` and reads it with `jrefHref`.
+- The functions that read JSON as it's written, `toJson` and `jsonValue`,
+  write a reference as its child. So a tree is stringified as it was
+  parsed. Reading the document as it's written, like linting or bundling
+  do, is unist's job, with `visit` over the tree.
+- `jref-` is in the type because these are unist nodes in any unified
+  pipeline, and `reference` is too generic not to be some other tree's.
+- `jref-invalid-reference` is the same wrapper without `href`, so it isn't
+  JSON either, and it's still written as it was.
+
 ## Nodes
 
 - Property nodes have positions and a type parameter for annotations, and
@@ -141,7 +174,7 @@ reading the intent, like a trailing comma), or `failure`.
   in its media type, like a reference's `href`. What an application learns
   about a node goes in unist's `data`.
   - Annotations in a map by `location` were rejected. Every traversal would
-    need the map, and `type === "reference"` wouldn't narrow.
+    need the map, and `type === "jref-reference"` wouldn't narrow.
 - `jsonValue` makes properties as own properties, like `JSON.parse`, so a
   `"__proto__"` key can't set the prototype. Its return type is the value
   of the node's `jsonType`.

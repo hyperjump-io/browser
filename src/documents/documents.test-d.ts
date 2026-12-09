@@ -30,7 +30,7 @@ const fromMaybe = (await browse(new Hyperjump(maybe), "https://example.com/", { 
 yes<Equal<typeof fromMaybe, DefaultDocument>>();
 
 // A reference can lead to a document in any of a session's media types
-type OtherNode = JsonNode<{ type: "other" } | { type: "reference"; href: string }>;
+type OtherNode = JsonNode<{ type: "other" } | { type: "jref-reference"; href: string }>;
 declare const otherMediaType: MediaTypePlugin<DocumentNode<OtherNode>>;
 const both = new Hyperjump({ mediaTypes: [...defaultMediaTypes, otherMediaType] });
 const either = await browse(both, "https://example.com/");

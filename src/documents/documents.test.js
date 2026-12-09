@@ -262,7 +262,7 @@ describe("documents", () => {
         extensions: [],
         parse: async (response) => ({
           type: "link-document",
-          children: [{ type: "reference", href: await response.text(), jsonType: "object", children: [], location: `${response.url}#` }],
+          children: [{ type: "jref-reference", href: await response.text(), jsonType: "object", children: [], location: `${response.url}#` }],
           url: response.url
         })
       };

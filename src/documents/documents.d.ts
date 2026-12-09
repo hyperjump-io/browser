@@ -2,6 +2,7 @@ import type { FetchRecord } from "../fetch-record.d.ts";
 import type { Hyperjump } from "../hyperjump.d.ts";
 import type { JrefNode } from "../jref/jref-ast.d.ts";
 import type { JsonErrorNode, JsonMissingNode } from "../json/jsonast.d.ts";
+import type { WrittenAsJsonNode } from "../json/jsonast-util.d.ts";
 import type { JrefMediaTypeDocument } from "../media-types/jref-media-type.d.ts";
 import type { JsonMediaTypeDocument } from "../media-types/json-media-type.d.ts";
 import type { DocumentNode, MediaTypePlugin } from "../media-types/media-types.d.ts";
@@ -107,7 +108,7 @@ export type BrowseOptions = {
  * A node that isn't a reference. `browse` follows every reference it reaches
  * unless it's told not to, so the node of the target it returns is one.
  */
-export type FollowedNode<T = JrefNode> = Exclude<T, { type: "reference" }>;
+export type FollowedNode<T = JrefNode> = Exclude<T, { type: "jref-reference" }>;
 
 /**
  * What a URL identifies: a node and the document it's in. The document is
@@ -133,11 +134,12 @@ export type Target<D = unknown, N = unknown> = {
  * keep the document, and it doesn't answer for any URL.
  *
  * A document can have any parse status, like a tree from unified's
- * `parse`, so its root can be a value that couldn't be parsed. A document
- * with nothing in it has no value, so a walk of it visits nothing. A
- * target's node is a value.
+ * `parse`, so its root can be a value that couldn't be parsed, or a
+ * reference that isn't valid, which isn't JSON. A document with nothing in
+ * it has no value, so a walk of it visits nothing. A target's node is a
+ * value.
  */
-export type Start<N = unknown> = Target<unknown, N> | DocumentNode<N | JsonErrorNode>;
+export type Start<N = unknown> = Target<unknown, N> | DocumentNode<N | JsonErrorNode | WrittenAsJsonNode>;
 
 /**
  * The target the `jref*` functions start at, given `T` (see {@link Start}). The root of

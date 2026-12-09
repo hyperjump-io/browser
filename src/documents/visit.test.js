@@ -460,7 +460,7 @@ describe("unist utilities", () => {
 
     /** @type string[] */
     const hrefs = [];
-    visit(document, "reference", (node) => {
+    visit(document, "jref-reference", (node) => {
       hrefs.push(node.href);
     });
 

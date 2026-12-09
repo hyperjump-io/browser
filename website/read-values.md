@@ -120,8 +120,8 @@ properties of its node:
 
 | Property | Description |
 | --- | --- |
-| `type` | `"json"` for a JSON or JRef value, or `"reference"` for a reference that a walk with `reference: "manual"` reaches. A media type can have types of its own. |
-| `jsonType` | The kind of JSON value: `"object"`, `"array"`, `"string"`, `"number"`, `"boolean"`, or `"null"` |
+| `type` | `"json"` for a JSON or JRef value, or `"jref-reference"` for a reference that a walk with `reference: "manual"` reaches. A media type can have types of its own. |
+| `jsonType` | The kind of JSON value: `"object"`, `"array"`, `"string"`, `"number"`, `"boolean"`, or `"null"`. A reference isn't JSON, so it has none. |
 | `value` | The value of a string, number, boolean, or null |
 
 For more information about the trees, see [Parse JSON and JRef](parsing.md).

@@ -1,29 +1,37 @@
-import type { Data } from "unist";
-import type { JsonCommentNode, JsonErrorNode, JsonNode, JsonObjectNode, JsonParseStatus, JsonStatusChildren } from "../json/jsonast.d.ts";
-
-type JrefAnnotations = {
-  type: "json";
-} | {
-  type: "reference";
-  /** Resolved against the document's URL */
-  href: string;
-};
+import type { Data, Position } from "unist";
+import type { JrefReferenceNode, JsonCommentNode, JsonErrorNode, JsonNode, JsonObjectNode, JsonParseStatus, JsonStatusChildren } from "../json/jsonast.d.ts";
 
 /**
- * A JRef value. `X` works the same way as it does for `JsonNode`.
+ * A JRef reference: a `JrefReferenceNode` whose child is the
+ * `{ "$ref": ... }` object it's written as. `X` works the same way as it
+ * does for `JsonNode`. It's an interface, which a type can refer to
+ * itself through, but it's a `JrefReferenceNode`.
  */
-export type JrefNode<X = never> = JsonNode<JrefAnnotations, X>;
+export interface JrefReference<X = never> extends JrefReferenceNode<unknown, JsonObjectNode<{ type: "json" }, JrefReference<X> | X>> {}
+
+/**
+ * A JRef value: JSON, where any value can be a reference. `X` works the
+ * same way as it does for `JsonNode`.
+ */
+export type JrefNode<X = never> = JsonNode<{ type: "json" }, JrefReference<X> | X> | JrefReference<X>;
 
 /**
  * An object with a `$ref` that isn't a valid reference: its `$ref` isn't a
  * string or doesn't resolve to a URL against the document's URL, or it has
- * more than one `$ref` or another property. It's still an object, with its
- * properties. Only a parse whose status is `failure`
- * produces these.
+ * more than one `$ref`. It's a reference without an `href`, so it isn't
+ * JSON either, and its one child is the object it's written as. Only a
+ * parse whose status is `failure` produces these.
  */
-export interface JrefInvalidReferenceNode extends JsonObjectNode<JrefAnnotations, JrefErrorNode> {
-  type: "invalid-reference";
-}
+export type JrefInvalidReferenceNode = {
+  type: "jref-invalid-reference";
+  /** It isn't JSON */
+  jsonType?: undefined;
+  /** The JSON it's written as */
+  children: [JsonObjectNode<{ type: "json" }, JrefReference<JrefErrorNode> | JrefErrorNode>];
+  location: string;
+  data?: Data;
+  position?: Position;
+};
 
 /**
  * The nodes a JRef parse uses in place of a value it couldn't recover or a

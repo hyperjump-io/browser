@@ -47,7 +47,7 @@ import { jsonArrayIter, jsonObjectEntries } from "../json/jsonast-util.js";
  */
 export const follow = (session, from, node, manual = false) => {
   const reference = /** @type JrefNode */ (node);
-  if (!manual && reference.type === "reference") {
+  if (!manual && reference.type === "jref-reference") {
     return /** @type Promise<WalkedTarget> */ (browse(session, reference.href, { referencedFrom: from }));
   }
 

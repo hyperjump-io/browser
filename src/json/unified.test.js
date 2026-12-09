@@ -199,7 +199,7 @@ describe("hasStatus", () => {
 
     /** @type JrefNode */
     const child = document.children[0];
-    expect(child).toMatchObject({ type: "reference" });
+    expect(child).toMatchObject({ type: "jref-reference" });
   });
 
   test("the JRef version works for JSON documents too", () => {

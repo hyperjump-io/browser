@@ -40,7 +40,7 @@ import type { AnyJsonNode } from "../json/jsonast-util.d.ts";
  * isn't supported, like `:has()` or `+`.
  * @throws A `RangeError` if `maxDepth` isn't valid.
  * @throws A `TypeError` if the selector only matches references, like
- * `[type=reference]`, and the walk follows references, so it never
+ * `[type=jref-reference]`, and the walk follows references, so it never
  * reaches one.
  * @throws What `browse` throws, if it follows a reference.
  * @throws The signal's `reason` if {@link WalkOptions.signal} is aborted.
@@ -61,7 +61,7 @@ export const jrefSelect: <S extends DocumentSession, T extends Start<AnyJsonNode
  * isn't supported, like `:has()` or `+`.
  * @throws A `RangeError` if `maxDepth` isn't valid.
  * @throws A `TypeError` if the selector only matches references, like
- * `[type=reference]`, and the walk follows references, so it never
+ * `[type=jref-reference]`, and the walk follows references, so it never
  * reaches one.
  * @throws What `browse` throws, if it follows a reference.
  * @throws The signal's `reason` if {@link WalkOptions.signal} is aborted.

@@ -131,7 +131,7 @@ const targetIn = async (session, reached, documentUrl, fragment, priority, follo
     if (node === undefined) {
       throw missingValueError(href);
     }
-    if (!follow || node.type !== "reference") {
+    if (!follow || node.type !== "jref-reference") {
       return { document: entry.container, node };
     }
     const { maxReferences } = documentsOf(session);

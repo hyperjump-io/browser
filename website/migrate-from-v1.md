@@ -182,7 +182,7 @@ For more information, see [Errors](errors.md) and
 `JSON.parse` and `JSON.stringify`, with references as `Reference` objects.
 In v2, `fromJref` parses JRef into a document whose root is a JSON AST, with
 a position for every value. A reference is a node whose `type` is
-`"reference"`, and its `href` is resolved against the document's URL. To
+`"jref-reference"`, and its `href` is resolved against the document's URL. To
 stringify a tree, use `jrefStringify` in a [unified](https://unifiedjs.com/)
 pipeline. For more information, see [Parse JSON and JRef](parsing.md).
 

@@ -151,7 +151,8 @@ export const jsonPointerGet = (pointer, tree) => {
 };
 
 // eslint-disable-next-line @stylistic/no-extra-parens
-export const jsonValue = /** @type typeof API.jsonValue */ ((/** @type JsonNode<unknown, JsonErrorNode> | JsonPropertyNameNode */ node) => {
+export const jsonValue = /** @type typeof API.jsonValue */ ((/** @type JsonNode<unknown, JsonErrorNode> | JsonPropertyNameNode */ given) => {
+  const node = writtenAs(given);
   switch (node.jsonType) {
     case "array":
       return node.children.map((itemNode) => isErrorNode(itemNode) ? null : jsonValue(itemNode));
@@ -222,9 +223,10 @@ export const jsonObjectEntries = (node) => entries(node.jsonType === "object" ? 
  * is written the way `JSON.stringify` writes `undefined`. An invalid value
  * can't be represented in JSON, so it's an error.
  *
- * @type (node: JsonNode<unknown, JsonErrorNode> | JsonErrorNode) => JsonNode<unknown> | undefined
+ * @type (node: API.AnyJsonNode | JsonErrorNode | API.WrittenAsJsonNode) => JsonNode<unknown> | undefined
  */
-const presentValue = (node) => {
+const presentValue = (given) => {
+  const node = writtenAs(given);
   switch (node.type) {
     case "json-missing":
       return undefined;
@@ -314,6 +316,21 @@ const pointerSegments = (pointer) => {
 const unescapePointerSegment = (segment) => segment.toString()
   .replace(/~1/g, "/")
   .replace(/~0/g, "~");
+
+/**
+ * The JSON a node is written as: itself, or for a node that isn't JSON,
+ * like a reference, its one child
+ *
+ * @type <N>(node: N | API.WrittenAsJsonNode) => N
+ */
+const writtenAs = (node) => {
+  let written = /** @type any */ (node);
+  // The error nodes have no `jsonType` either, and no children
+  while (!("jsonType" in written) && written.children !== undefined) {
+    written = written.children[0];
+  }
+  return written;
+};
 
 /**
  * @param {JsonNode<unknown, JsonErrorNode> | JsonErrorNode} node

@@ -66,7 +66,7 @@ const stepStart = (session, from, manual) => {
 const fromStart = (session, from, options, iterate) => {
   const manual = isManual(options);
   const target = /** @type WalkedTarget */ (startOf(from));
-  return manual || /** @type {{ type: string }} */ (target.node).type !== "reference"
+  return manual || /** @type {{ type: string }} */ (target.node).type !== "jref-reference"
     ? iterate(target, manual)
     : /** @type any */ (pipe([target], flatMap(async (/** @type WalkedTarget */ reference) => iterate(await follow(session, reference, reference.node), manual))));
 };
@@ -205,7 +205,7 @@ export const jrefFollow = /** @type typeof API.jrefFollow */ (async (
 
 // eslint-disable-next-line @stylistic/no-extra-parens
 export const jrefIsReference = /** @type typeof API.jrefIsReference */ ((/** @type Target */ target) => {
-  return /** @type {{ type: string }} */ (target.node).type === "reference";
+  return /** @type {{ type: string }} */ (target.node).type === "jref-reference";
 });
 
 // eslint-disable-next-line @stylistic/no-extra-parens
@@ -246,7 +246,9 @@ export const jrefValue = /** @type typeof API.jrefValue */ (async (
  * A target's node, which a document's root can have in place of a value
  * that couldn't be parsed. A missing one isn't there, as it isn't for
  * `browse`, and an invalid one has no type or value to give, as it has no
- * JSON for `toJson`.
+ * JSON for `toJson`. A node that isn't JSON, like a reference with
+ * `reference: "manual"`, has neither, so it's told by having no
+ * `jsonType`, whatever its type.
  *
  * @type (target: WalkedTarget, what: "type" | "value") => Walked
  */
@@ -257,6 +259,13 @@ const parsedNode = (target, what) => {
   }
   if (node.type === "json-invalid") {
     throw codedError(`Can't get the ${what} of an invalid value: '${/** @type {{ raw: string }} */ (/** @type unknown */ (node)).raw}' at ${relativeFileUrl(node.location)}`, { code: "ERR_INVALID_VALUE" }, node.location);
+  }
+  if (!("jsonType" in node)) {
+    const { type, location } = /** @type {{ type: string, location: string }} */ (node);
+    const message = type === "jref-reference"
+      ? `Can't get the ${what} of a reference at ${relativeFileUrl(location)}. Follow it with jrefFollow, or get its URL with jrefHref.`
+      : `Can't get the ${what} of a ${type} node at ${relativeFileUrl(location)}. It isn't JSON.`;
+    throw codedError(message, { code: "ERR_NOT_JSON" }, location);
   }
   return node;
 };

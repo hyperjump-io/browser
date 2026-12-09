@@ -4,7 +4,7 @@ import { parseDocumentUrl } from "../json/document-url.js";
 
 /**
  * @import { JsonTolerantObjectNode } from "../json/json-parser.js"
- * @import { JrefDocumentNode } from "./jref-ast.d.ts"
+ * @import { JrefDocumentNode, JrefErrorNode, JrefInvalidReferenceNode, JrefReference } from "./jref-ast.d.ts"
  * @import * as API from "./jref-util.d.ts"
  */
 
@@ -16,9 +16,7 @@ export const fromJref = (jref, url, options = {}) => {
   const documentUrl = parseDocumentUrl(url);
   /** @type API.JrefSyntaxError[] */
   const referenceErrors = [];
-  const result = parseJson(jref, documentUrl, options, (node) => {
-    annotateReference(node, documentUrl, referenceErrors);
-  });
+  const result = parseJson(jref, documentUrl, options, (node) => reference(node, documentUrl, referenceErrors));
 
   // The reference errors are found inner objects first, so they're sorted
   // into document order with the others
@@ -61,19 +59,19 @@ export const jrefSyntaxErrorMessage = (error) => {
 };
 
 /**
- * Make an object with a `$ref` a reference, or an invalid reference with an
- * error in `errors`.
+ * The reference an object with a `$ref` is, whose one child is the object,
+ * the JSON it's written as, or an invalid reference with an error in
+ * `errors`. An object without a `$ref` isn't one.
  *
- * @type (node: JsonTolerantObjectNode, url: string, errors: API.JrefSyntaxError[]) => void
+ * @type (node: JsonTolerantObjectNode, url: string, errors: API.JrefSyntaxError[]) => JrefReference<JrefErrorNode> | JrefInvalidReferenceNode | undefined
  */
-const annotateReference = (node, url, errors) => {
+const reference = (node, url, errors) => {
   // More than one `$ref` is ambiguous, as a JSON Pointer to a name that's
   // there more than once is, and readers of JSON don't agree on which wins.
   // They're counted without a list, since almost every object has none.
   let refs = 0;
   for (const propertyNode of node.children) {
     if (propertyNode.children[0].value === "$ref" && ++refs === 2) {
-      Object.assign(node, { type: "invalid-reference" });
       errors.push({
         source: "jref",
         ruleId: "duplicate-reference",
@@ -81,12 +79,13 @@ const annotateReference = (node, url, errors) => {
       });
     }
   }
-  if (refs !== 1) {
-    return;
+  if (refs === 0) {
+    return undefined;
   }
 
   // A reference has no other properties, because JRef doesn't define any.
-  // Each one is an error, so a document can't depend on what one means.
+  // Each one is an error, so a document can't depend on what one means,
+  // but the reference is still one.
   let href;
   for (const propertyNode of node.children) {
     const keyNode = propertyNode.children[0];
@@ -98,8 +97,9 @@ const annotateReference = (node, url, errors) => {
         place: /** @type NonNullable<typeof keyNode.position> */ (keyNode.position),
         actual: keyNode.value
       });
-    } else if (!("jsonType" in valueNode)) {
-      // A value that couldn't be parsed has its own error
+    } else if (refs !== 1 || !("jsonType" in valueNode)) {
+      // A value that couldn't be parsed has its own error, and so does a
+      // `$ref` that isn't the only one
     } else if (valueNode.jsonType !== "string") {
       errors.push({
         source: "jref",
@@ -124,11 +124,12 @@ const annotateReference = (node, url, errors) => {
     }
   }
 
-  if (href !== undefined && node.children.length === 1) {
-    Object.assign(node, { type: "reference", href });
-  } else {
-    Object.assign(node, { type: "invalid-reference" });
-  }
+  // The object's own type is JSON's, whose objects can't have a reference
+  // in them, which JRef's can
+  const objectNode = /** @type JrefReference<JrefErrorNode>["children"][0] */ (node);
+  return href === undefined
+    ? { type: "jref-invalid-reference", children: [objectNode], location: node.location, position: node.position }
+    : { type: "jref-reference", href, children: [objectNode], location: node.location, position: node.position };
 };
 
 /**

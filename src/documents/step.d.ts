@@ -100,7 +100,7 @@ export const jrefObjectKeys: (session: DocumentSession, target: Start<AnyJsonNod
  * session's media types.
  */
 export type FollowedTarget<S, T> = T extends Target<infer D, infer N>
-  ? [Extract<N, { type: "reference" }>] extends [never] ? T
+  ? [Extract<N, { type: "jref-reference" }>] extends [never] ? T
       : Target<D, FollowedNode<N>> | Target<SessionDocument<S>, FollowedNode<SessionNode<S>>>
   : never;
 
@@ -121,7 +121,7 @@ export const jrefFollow: <S extends DocumentSession, T extends Start<AnyJsonNode
  * A target whose node is a reference, of any tree: what a reference needs
  * to be followed
  */
-export type ReferenceTarget = Target<unknown, { type: "reference"; href: string }>;
+export type ReferenceTarget = Target<unknown, { type: "jref-reference"; href: string }>;
 
 /**
  * Whether a target is a reference. It reads the target as it's written,
@@ -149,14 +149,17 @@ export const jrefLocation: (target: Start) => string;
 /**
  * The kind of JSON value a target is: `"object"`, `"array"`, `"string"`,
  * `"number"`, `"boolean"`, or `"null"`. If the target is a reference, it's
- * the kind of value that it leads to, unless `reference` is `"manual"`,
- * and then it's `"object"`, the reference as it's written. It's for
- * telling what to do with a value before reading it, like whether to get
- * its value with {@link jrefValue} or step into it.
+ * the kind of value that it leads to. It's for telling what to do with a
+ * value before reading it, like whether to get its value with
+ * {@link jrefValue} or step into it.
  *
  * @throws An `Error` whose `cause.code` is `ERR_POINTER_NOT_FOUND` for a
  * document with nothing in it, or `ERR_INVALID_VALUE` for one whose root
  * couldn't be parsed.
+ * @throws An `Error` whose `cause.code` is `ERR_NOT_JSON` for a reference
+ * with `reference: "manual"`, which isn't JSON. Use
+ * {@link jrefIsReference} to tell one first. Its `url` is the node's
+ * location.
  * @throws What `browse` throws, if it follows a reference.
  */
 export const jrefJsonType: (session: DocumentSession, target: Start<AnyJsonNode>, options?: StepOptions) => Promise<JsonType>;
@@ -172,6 +175,8 @@ export const jrefJsonType: (session: DocumentSession, target: Start<AnyJsonNode>
  * @throws An `Error` whose `cause.code` is `ERR_POINTER_NOT_FOUND` for a
  * document with nothing in it, or `ERR_INVALID_VALUE` for one whose root
  * couldn't be parsed.
+ * @throws An `Error` whose `cause.code` is `ERR_NOT_JSON` for a reference
+ * with `reference: "manual"`, as for {@link jrefJsonType}.
  * @throws What `browse` throws, if it follows a reference.
  */
 export const jrefValue: {

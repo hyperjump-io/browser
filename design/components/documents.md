@@ -234,7 +234,7 @@ Rejected:
 
 ## Known limitations
 
-- `browse` takes nodes to be a JSON AST, with references as `reference`
-  nodes that have an `href`.
+- `browse` takes nodes to be a JSON AST, with references as
+  `jref-reference` nodes that have an `href`.
 - A media type whose fragments aren't names or JSON Pointers, like CSV's
   `#row=5`, can't say so with `anchors`.

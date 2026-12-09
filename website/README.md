@@ -49,4 +49,5 @@ changed in v2, see [Migrate from v1](migrate-from-v1.md).
   - [HTTP caching](http-caching.md): cache responses by their caching headers
   - [Priorities](priorities.md): connection limits, and what loads first
   - [Tracing](tracing.md): see what a session fetched, and why
+- [Migrate from v2](migrate-from-v2.md): what changed in v3, and what to do about it
 - [Migrate from v1](migrate-from-v1.md): what changed, and what to do about it
