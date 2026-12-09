@@ -721,7 +721,7 @@ export const parseJson = (text, url, options = {}, onObject) => {
     if (isClosed) {
       next();
     } else {
-      reportNotClosed(jsonType === "object" ? "brace-not-closed" : "bracket-not-closed", container, lastItem);
+      reportNotClosed(jsonType === "object" ? "brace-not-closed" : "bracket-not-closed", node, lastItem);
     }
     depth--;
     return node;

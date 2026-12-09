@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { fromJref } from "./jref-util.js";
-import { jsonObjectKeys, jsonPointerGet, jsonStep, jsonValue, toJson } from "../json/jsonast-util.js";
+import { fromJson, jsonObjectKeys, jsonPointerGet, jsonStep, jsonValue, toJson } from "../json/jsonast-util.js";
 import { coded } from "../test-helpers/errors.js";
 
 /**
@@ -464,6 +464,11 @@ describe("JRef", () => {
       const { document, errors } = fromJref(`{ "$ref": "//[" }`, testContext);
       expect(document.status).to.equal("failure");
       expect(errors.map(({ ruleId }) => ruleId)).to.eql(["invalid-reference"]);
+    });
+
+    test("a reference that isn't closed has the errors an object that isn't closed has", () => {
+      const jref = `[{ "$ref": "x"\n{ "$ref": "y" }]`;
+      expect(fromJref(jref, testContext).errors).to.eql(fromJson(jref, testContext).errors);
     });
 
     test("a document with nothing in it has a missing value as its root", () => {
