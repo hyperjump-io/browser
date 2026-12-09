@@ -183,9 +183,14 @@ reading the intent, like a trailing comma), or `failure`.
     a schema needs each document to say which, which isn't worth it for
     a draft-04 `$ref` with `definitions` next to it.
 - The functions that read JSON as it's written, `toJson` and `jsonValue`,
-  write a reference as its child. So a tree is stringified as it was
-  parsed. Reading the document as it's written, like linting or bundling
-  do, is unist's job, with `visit` over the tree.
+  write a reference as its child. They write the names the tree has, so
+  a JRef tree's escaped names are written unescaped, and only
+  `jrefStringify` writes JRef as it was parsed. Reading the document as
+  it's written, like linting or bundling do, is unist's job, with
+  `visit` over the tree.
+  - Escaping names in `toJson` and `jsonValue` was rejected. JSON's
+    functions would need a hook that only JRef uses, and `jrefStringify`
+    already escapes them.
 - `jref-` is in the type because these are unist nodes in any unified
   pipeline, and `reference` is too generic not to be some other tree's.
 - `jref-invalid-reference` is the same wrapper without `href`, so it isn't

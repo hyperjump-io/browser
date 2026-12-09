@@ -152,6 +152,10 @@ A `$$ref` next to a `$ref` is another property of the reference, named `$ref`,
 so it's an `"unknown-reference-property"` error. The reference's object keeps
 the name as `$$ref`, so `jrefStringify` writes it as it was written.
 
+`toJson` and `jsonValue` use the names the tree has, so they write `$$ref` in a
+plain object as `$ref`. To write JRef with its escaped names, use
+`jrefStringify`.
+
 To follow the references in a document you parsed, pass it to the `jref`
 functions. For more information, see
 [Read a tree you parsed](references.md#read-a-tree-you-parsed).
