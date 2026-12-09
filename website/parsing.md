@@ -129,7 +129,7 @@ jrefSyntaxErrorMessage(errors[0]);
 
 ### Escaped names
 
-*Coming soon*
+*Added in v2.2.0*
 
 To have a property named `$ref` in an object that isn't a reference, write it
 as `$$ref`. A name that's two or more `$` and `ref` has one `$` removed, so
