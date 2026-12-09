@@ -74,8 +74,8 @@ export type JsonParseResult<D, E = JsonSyntaxError> = {
  * its object has. RFC 8259 says names should be unique, and readers
  * disagree about which one counts: `JSON.parse` and {@link jsonValue} take
  * the last, and {@link jsonStep} fails. `place` is the later name, and
- * `actual` is the name. The object, and every array and object it's in,
- * has `duplicateNames: true`.
+ * `actual` is the name. The object, and every array, object, and reference
+ * it's in, has `duplicateNames: true`.
  */
 export type JsonWarning = {
   source: "json";

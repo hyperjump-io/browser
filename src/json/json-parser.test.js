@@ -1165,6 +1165,16 @@ describe("duplicate property names", () => {
   test("fromJref warns too", () => {
     expect(fromJref(`{ "a": 1, "a": 2 }`, url).warnings.map((warning) => warning.actual)).to.eql(["a"]);
   });
+
+  test("a reference in fromJref's tree says there's one in the object it's written as", () => {
+    const root = /** @type any */ (fromJref(`{ "a": { "$ref": "#/b", "x": 1, "x": 2 }, "b": { "$ref": "#/c" } }`, url).document.children[0]);
+    const [a, b] = root.children.map((/** @type any */ property) => property.children[1]);
+
+    expect(root.duplicateNames).to.equal(true);
+    expect(a).to.include({ type: "jref-reference", duplicateNames: true });
+    expect(a.children[0].duplicateNames).to.equal(true);
+    expect("duplicateNames" in b).to.equal(false);
+  });
 });
 
 describe("nesting depth", () => {

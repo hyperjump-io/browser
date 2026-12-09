@@ -75,13 +75,14 @@ reading the intent, like a trailing comma), or `failure`.
     `JSON.parse` reads.
   - Dropping the earlier properties was rejected. The tree is what was
     written, and an editor needs both to show which one is extra.
-- The object with the duplicate, and every array and object it's in, has
-  `duplicateNames: true`. What a reader does about duplicates is its own
-  choice, and it needs to know whether there are any without reading the
-  whole tree: scanning a tree for them took 35–157% as long as validating
-  it against a schema. From the root, only the marked nodes lead to one.
-  The parser knows as it finishes each container, because it counts the
-  warnings.
+- The object with the duplicate, and every array, object, and reference
+  it's in, has `duplicateNames: true`. What a reader does about
+  duplicates is its own choice, and it needs to know whether there are
+  any without reading the whole tree: scanning a tree for them took
+  35–157% as long as validating it against a schema. From the root, only
+  the marked nodes lead to one. The parser knows as it finishes each
+  container, because it counts the warnings. `fromJref` copies the mark
+  from an object to the reference that it makes of it.
   - Names are compared with each other in an object with 8 properties or
     fewer, and with a set in a bigger one. Parsing takes 1.01–1.04 times
     as long with the check.

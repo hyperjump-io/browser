@@ -29,6 +29,9 @@ export type JrefInvalidReferenceNode = {
   /** The JSON it's written as */
   children: [JsonObjectNode<{ type: "json" }, JrefReference<JrefErrorNode> | JrefErrorNode>];
   location: string;
+
+  /** Whether the object it's written as, or an object in it, has a property name more than once */
+  duplicateNames?: true;
   data?: Data;
   position?: Position;
 };

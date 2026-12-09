@@ -142,9 +142,15 @@ const reference = (node, url, errors) => {
   // The object's own type is JSON's, whose objects can't have a reference
   // in them, which JRef's can
   const objectNode = /** @type JrefReference<JrefErrorNode>["children"][0] */ (node);
-  return href === undefined
+  /** @type JrefReference<JrefErrorNode> | JrefInvalidReferenceNode */
+  const referenceNode = href === undefined
     ? { type: "jref-invalid-reference", children: [objectNode], location: node.location, position: node.position }
     : { type: "jref-reference", href, children: [objectNode], location: node.location, position: node.position };
+  // The trail to a duplicate name goes through the reference too
+  if (node.duplicateNames) {
+    referenceNode.duplicateNames = true;
+  }
+  return referenceNode;
 };
 
 /**

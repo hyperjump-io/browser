@@ -185,11 +185,11 @@ jsonWarningMessage(warning); // "'a' is a property of this object more than once
 ```
 
 The AST keeps every property. An object with a duplicate has
-`duplicateNames: true`, and so does every object and array it's in. Code
-that has to treat duplicates a certain way can check the root and follow
-the nodes that have it, without reading the whole tree. `fromJref` returns
-the same warnings, and `rejsonParse` and `jrefParse` add them to the file
-as messages that aren't fatal.
+`duplicateNames: true`, and so does every object, array, and reference it's
+in. Code that has to treat duplicates a certain way can check the root and
+follow the nodes that have it, without reading the whole tree. `fromJref`
+returns the same warnings, and `rejsonParse` and `jrefParse` add them to the
+file as messages that aren't fatal.
 
 ## Read the AST
 
