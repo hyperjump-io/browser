@@ -402,6 +402,13 @@ describe("stepping", () => {
       expect(requests).to.eql(["/a"]);
     });
 
+    test("with reference: \"manual\", a reference with a jsonType of undefined still isn't JSON", async () => {
+      const { session, reference } = await referenceAt("b");
+      Object.assign(reference.node, { jsonType: undefined });
+      const manual = /** @type const */ ({ reference: "manual" });
+      await expect(jrefJsonType(session, reference, manual)).rejects.toThrow(coded("ERR_NOT_JSON", "https://a.test/a#/b"));
+    });
+
     test("a reference that can't be followed rejects", async () => {
       const { session } = site({ "/a": { b: { $ref: "/missing" } } });
       const reference = await browse(session, "https://a.test/a#/b", { reference: "manual" });

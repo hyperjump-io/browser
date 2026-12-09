@@ -435,6 +435,13 @@ describe("JRef", () => {
         expect(toJson(subject)).to.equal(`{"$ref":"./foo"}`);
       });
 
+      test("a reference with a jsonType of undefined is still written as its object", () => {
+        const reference = /** @type JrefReference */ (fromJref(`{ "$ref": "./foo" }`, testContext).document.children[0]);
+        const subject = { ...reference, jsonType: undefined };
+        expect(jsonValue(subject)).to.eql({ $ref: "./foo" });
+        expect(toJson(subject)).to.equal(`{"$ref":"./foo"}`);
+      });
+
       test("a JSON Pointer can't go into a reference, which is a scalar", () => {
         const subject = /** @type JrefNode */ (fromJref(`{ "a": { "$ref": "./foo" } }`, testContext).document.children[0]);
         expect(jsonPointerGet("/a", subject)).to.include({ type: "jref-reference", href: "https://test.hyperjump.com/foo" });

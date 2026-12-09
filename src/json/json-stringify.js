@@ -73,7 +73,7 @@ const presentValue = (node) => {
 
 /** @type (node: JsonNode<unknown> | WrittenAsJsonNode, space: string, depth: number, propertiesToWrite: PropertiesToWrite, asWritten?: boolean) => string */
 const stringifyValue = (node, space, depth, propertiesToWrite, asWritten = false) => {
-  if (!("jsonType" in node)) {
+  if (node.jsonType === undefined) {
     const written = /** @type JsonNode<unknown> | WrittenAsJsonNode */ (node.children[0]);
     return stringifyValue(written, space, depth, propertiesToWrite, true);
   }

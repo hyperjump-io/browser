@@ -181,6 +181,8 @@ export const toJson: (node: AnyJsonNode | JsonErrorNode | WrittenAsJsonNode, opt
  */
 export type WrittenAsJsonNode = {
   type: string;
+  /** It isn't JSON */
+  jsonType?: undefined;
   children: [unknown];
   location: string;
 };

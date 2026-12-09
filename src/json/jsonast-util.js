@@ -239,7 +239,7 @@ const unescapePointerSegment = (segment) => segment.toString()
 const writtenAs = (node) => {
   let written = /** @type any */ (node);
   // The error nodes have no `jsonType` either, and no children
-  while (!("jsonType" in written) && written.children !== undefined) {
+  while (written.jsonType === undefined && written.children !== undefined) {
     written = written.children[0];
   }
   return written;

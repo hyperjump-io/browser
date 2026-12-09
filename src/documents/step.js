@@ -260,7 +260,7 @@ const parsedNode = (target, what) => {
   if (node.type === "json-invalid") {
     throw codedError(`Can't get the ${what} of an invalid value: '${/** @type {{ raw: string }} */ (/** @type unknown */ (node)).raw}' at ${relativeFileUrl(node.location)}`, { code: "ERR_INVALID_VALUE" }, node.location);
   }
-  if (!("jsonType" in node)) {
+  if (node.jsonType === undefined) {
     const { type, location } = /** @type {{ type: string, location: string }} */ (node);
     const message = type === "jref-reference"
       ? `Can't get the ${what} of a reference at ${relativeFileUrl(location)}. Follow it with jrefFollow, or get its URL with jrefHref.`
