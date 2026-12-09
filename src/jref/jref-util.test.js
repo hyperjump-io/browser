@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { fromJref } from "./jref-util.js";
-import { jsonObjectKeys, jsonStep, jsonValue, toJson } from "../json/jsonast-util.js";
+import { jsonObjectKeys, jsonPointerGet, jsonStep, jsonValue, toJson } from "../json/jsonast-util.js";
 import { coded } from "../test-helpers/errors.js";
 
 /**
@@ -433,6 +433,13 @@ describe("JRef", () => {
         expect(() => jsonStep("$ref", subject)).toThrow(coded("ERR_POINTER_NOT_INDEXABLE", `${testContext}#/$ref`));
         expect(jsonValue(subject)).to.eql({ $ref: "./foo" });
         expect(toJson(subject)).to.equal(`{"$ref":"./foo"}`);
+      });
+
+      test("a JSON Pointer applies to the document as it's written, so it goes through a reference partway along it", () => {
+        const subject = /** @type JrefNode */ (fromJref(`{ "a": { "$ref": "./foo" } }`, testContext).document.children[0]);
+        expect(jsonPointerGet("/a", subject)).to.include({ type: "jref-reference", href: "https://test.hyperjump.com/foo" });
+        expect(jsonPointerGet("/a/$ref", subject)).to.include({ value: "./foo", location: `${testContext}#/a/$ref` });
+        expect(() => jsonPointerGet("/a/b", subject)).toThrow(coded("ERR_POINTER_NOT_FOUND", `${testContext}#/a/b`));
       });
 
       test("$ref that isn't a string", () => {

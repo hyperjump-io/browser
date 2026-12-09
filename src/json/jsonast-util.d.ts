@@ -225,6 +225,10 @@ export const jsonStep: <N extends AnyJsonNode>(key: string, node: N) => JsonMemb
  * Get a JsonNode using a JSON Pointer. If the last segment points to a missing
  * value, the result is `undefined`.
  *
+ * The pointer applies to the document as it's written, so a reference partway
+ * along it, which isn't JSON, is read as the JSON it's written as, its one
+ * child. A pointer that ends at a reference gives the reference.
+ *
  * @throws What {@link jsonStep} throws if the pointer doesn't resolve. A
  * pointer that goes into a missing or invalid value is
  * `ERR_POINTER_NOT_INDEXABLE` too, at that value's location.
@@ -249,10 +253,11 @@ export const jsonValue: <N extends AnyJsonNode | JsonPropertyNameNode>(node: N) 
 
 /**
  * The JavaScript value of node `N`: of its `jsonType`, or of its one child
- * if it isn't JSON, like a reference
+ * if it isn't JSON, like a reference. A child that's written as JSON is,
+ * so a tree whose references can be anywhere doesn't recurse forever.
  */
 export type JsonValueOf<N> = N extends { jsonType: infer T extends keyof JsonTypeValue } ? JsonTypeValue[T]
-  : N extends { children: [infer C] } ? JsonValueOf<C>
+  : N extends { children: [infer C] } ? JsonValueOf<Exclude<C, { jsonType?: undefined }>>
   : Json;
 
 /**
