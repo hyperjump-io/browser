@@ -230,7 +230,11 @@ reading the intent, like a trailing comma), or `failure`.
   [Identifiers are URLs](../principles/identifiers-are-urls.md)).
   `appendToLocation` caches each segment's encoded form and doesn't encode
   array indexes. Encoding was most of what `fromJs` took, and the cache
-  made it two to three times faster.
+  made it two to three times faster (0.35–0.54 times as long on
+  SchemaStore's `package.json`, `tsconfig.json`, and OpenAPI 3.0
+  corpora), and parsing take 0.82–0.92 times as long. It holds names of up to 100
+  characters and is cleared when it reaches 10,000. `package.json`'s
+  161,581 names have 7,453 different ones.
   - Skipping the cache for a name that encodes to itself was rejected.
     Checking the name took as long as looking it up.
 - `fromJson` and `fromJref` are given the document's URL and parse it. One
