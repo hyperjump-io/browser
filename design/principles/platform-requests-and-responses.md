@@ -7,12 +7,10 @@ that speaks `fetch`.
 - Nothing subclasses `Request` or `Response`. A layer that makes a new one,
   as most do, would lose a subclass's properties.
 - What's known about a response that isn't part of it, like whether it came
-  from the cache, is kept outside it, in a `WeakMap` by response
-  (`responseMeta`). A response stays standard, and a layer that makes a new
-  one copies what it needs (`cloneResponse`, `replaceBody`).
+  from the cache, is kept outside it, so a response stays standard (see
+  [Response meta](../components/response-meta.md)).
 - A response that's made, rather than fetched, gets the URL it's for
-  (`withUrl`), because `new Response` can't set it and every fetched
-  response has one.
+  (`withUrl`), because every fetched response has one.
 
 Rejected:
 

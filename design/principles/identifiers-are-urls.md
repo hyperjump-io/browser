@@ -12,8 +12,7 @@ identify, or both, so neither name says which.
 
 - A value from outside is a `string`, parsed once where it comes in: the
   document URL given to `fromJson` and `fromJref`, and a reference in a
-  document. A document URL that isn't a URL throws `new URL`'s
-  `TypeError`. A reference that isn't one is a syntax error (see
+  document. A reference that isn't one is a syntax error (see
   [Parsing never fails](parsing-never-fails.md)).
 - A value that's handed out is an `href` and isn't parsed again: a
   document's `url`, and a node's `location` and `href`. Parsing normalizes,

@@ -24,10 +24,8 @@ that isn't released is marked `*Coming soon*`.
 
 ## Release
 
-- [ ] `npm version <major|minor|patch>`. It bumps `package.json`, runs
-  `scripts/version-docs.js`, which replaces `*Coming soon*` with
-  `*Added in vX.Y.Z*` in `website/`, and commits and tags. A prerelease,
-  like `2.1.0-dev.0`, leaves the markers.
+- [ ] `npm version <major|minor|patch>`. It runs
+  `scripts/version-docs.js` on the markers, and commits and tags.
 - [ ] `npm publish`. A prerelease gets `--tag next`, and a release from the
   `v1` branch gets `--tag v1`, so `latest` stays the newest stable version.
 - [ ] `git push --follow-tags`. It's after publishing, so the site shows the

@@ -1,13 +1,8 @@
 # Local paths in errors (`src/file-urls.js`)
 
-An error's message is copied into logs and issues, and a `file:` URL in it
-says where files are on the machine. So `relativeFileUrl` says a `file:`
-URL relative to the working directory, like `data/a.json#/a` or
-`../other/a.json`, and the error keeps the exact URL as its `url` (see
-[Errors](errors.md)). It's exported, so applications say URLs the same
-way. A `file:` URL on another host is said as it is, and where the working
-directory isn't a folder, as in a browser, a `file:` URL is said by its
-file name.
+An error's message is copied into logs and issues, so it says a `file:`
+URL relative to the working directory (`relativeFileUrl`), and the error
+keeps the exact URL as its `url` (see [Errors](errors.md)).
 
 Rejected:
 

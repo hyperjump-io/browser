@@ -22,9 +22,8 @@ And three things don't happen:
 - No layer finds or calls another layer. `findLayer` is for code that uses
   a stack, through a layer's public methods.
 
-What's left is order. Some layers only work in some places in a stack,
-because of what they see on the way down or up, and each one's document says
-where it goes.
+What's left is order (see
+[Layers](../components/layers.md#the-order)).
 
 Rejected:
 

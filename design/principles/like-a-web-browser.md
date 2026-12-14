@@ -10,8 +10,8 @@ and RFC 9111.
   browser's HTTP cache does. The layers are in the order a browser checks
   things: the HTTP cache, then the network. Cache hits never wait for a
   connection.
-- A failure is a network error, the `TypeError` `fetch` rejects with: a
-  missing file, an unsupported scheme, a refused redirect (see
+- A failure to retrieve is a network error: a missing file, an
+  unsupported scheme, a refused redirect (see
   [Errors](../components/errors.md)).
 - What a browser shows in devtools, like where a response came from or a
   waterfall of a page load, is available too (see
