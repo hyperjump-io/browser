@@ -8,7 +8,7 @@ that speaks `fetch`.
   as most do, would lose a subclass's properties.
 - What's known about a response that isn't part of it, like whether it came
   from the cache, is kept outside it, so a response stays standard (see
-  [Response meta](../components/response-meta.md)).
+  [Response meta](../components/layers.md#response-meta-srcresponse-metajs)).
 - A response that's made, rather than fetched, gets the URL it's for
   (`withUrl`), because every fetched response has one.
 

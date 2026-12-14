@@ -31,8 +31,25 @@ Rejected:
   for a compressed response, whose stored bytes are decoded.
 - A store that does the HTTP. Writing a store would mean writing a cache.
 
+## The file cache store (`src/http-cache/file-cache-store.js`)
+
+- A URL is one file with all its `Vary` variants.
+- Files are in 256 directories, so no directory gets too big.
+- A directory it's given keeps its mode.
+
+Rejected:
+
+- Taking over the whole directory. A shared one would lose others' files.
+- A file for each variant. Replacing a variant across files can't be
+  atomic.
+- JSON for the whole file. Binary bodies would change or grow a third.
+- An index file of sizes and times. Every process would write it with every
+  put.
+
 ## Known limitations
 
 - Requests for the same URL that miss at the same time are each sent. A
   session's document cache keeps one session from asking twice, so only
   sessions that ask at once send it twice.
+- Between processes, the file cache store's last write wins, and its
+  `maxSize` is only about right.

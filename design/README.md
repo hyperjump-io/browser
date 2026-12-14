@@ -20,25 +20,21 @@ for users is in [`website/`](../website/README.md).
 
 ## Components
 
-- [Response meta](components/response-meta.md): what's known about a response that isn't part of it
 - [Priorities](components/priorities.md): signals that can change while a request waits
 - [Sessions](components/sessions.md): the requests that belong together
-- [Layers](components/layers.md): fetchers that wrap fetchers, and the context
-- [Fetch records](components/fetch-records.md): what happened to each request, and observing a session
+- [Layers](components/layers.md): fetchers that wrap fetchers, response meta, and the context
+- [Fetch records](components/fetch-records.md): what happened to each request, observing a session, and traces
 - [Errors](components/errors.md): messages for people, and `cause.code` for code
 - [The scheme transport](components/scheme-transport.md): the bottom of a stack
 - [The `file:` scheme](components/file-scheme.md): files on a server, like a browser reads them
 - [Packaging](components/packaging.md): Node.js and browsers
-- [HTTP cache](components/http-cache.md): RFC 9111, with the Fetch standard's cache modes
+- [HTTP cache](components/http-cache.md): RFC 9111, with the Fetch standard's cache modes, and its store on disk
 - [Request headers](components/request-headers.md): headers by URL, so a credential goes only where it's for
 - [What a session can fetch](components/allow-retrieval.md): `allowRetrieval`, so a document can't make a session fetch whatever it names
 - [The registry](components/registry.md): documents the application has, answered before `allowRetrieval` and the stack
 - [`file:` from `file:`](components/file-references.md): only a file can refer to a file, so a document from the web can't read them
 - [Redirects](components/redirects.md): followed by the session one at a time, through the stack
-- [The file cache store](components/file-cache-store.md): the HTTP cache on disk
-- [The scheduler](components/scheduler.md): connection limits and priorities, shared by every session
-- [The throttle](components/throttle.md): a page's low-priority requests wait for its important ones
-- [Tracing](components/tracing.md): what a session fetched, as a waterfall
+- [The scheduler and the throttle](components/scheduler.md): connection limits and priorities shared by every session, and a page's low-priority requests waiting for its important ones
 - [HAR export](components/har.md): traces that open in browser devtools
 - [The JSON AST](components/json-ast.md): parsing JSON and JRef to trees with positions, and never failing
 - [Documents](components/documents.md): `browse`, targets, the documents a session keeps, and following references
