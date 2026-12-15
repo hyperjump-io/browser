@@ -1,0 +1,81 @@
+import { describe, expect, test } from "vitest";
+import { parseCacheControl } from "./cache-control.js";
+
+describe("parseCacheControl", () => {
+  test("parses ordinary directives", () => {
+    expect([...parseCacheControl("max-age=60, no-cache")]).to.eql([
+      ["max-age", "60"],
+      ["no-cache", ""]
+    ]);
+  });
+
+  test("preserves commas inside quoted values", () => {
+    const directives = parseCacheControl(
+      "max-age=60, extension=\"a,no-store,b\""
+    );
+
+    expect([...directives]).to.eql([
+      ["max-age", "60"],
+      ["extension", "a,no-store,b"]
+    ]);
+
+    expect(directives.has("no-store")).to.equal(false);
+  });
+
+  test("parses directives after quoted values", () => {
+    expect([...parseCacheControl(
+      "extension=\"a,b\", max-age=60"
+    )]).to.eql([
+      ["extension", "a,b"],
+      ["max-age", "60"]
+    ]);
+  });
+
+  test("handles escaped quotes inside quoted values", () => {
+    expect([...parseCacheControl(
+      "extension=\"a\\\"b,c\", max-age=60"
+    )]).to.eql([
+      ["extension", "a\"b,c"],
+      ["max-age", "60"]
+    ]);
+  });
+
+  test("handles escaped backslashes inside quoted values", () => {
+    expect([...parseCacheControl(
+      "extension=\"a\\\\b,c\""
+    )]).to.eql([
+      ["extension", "a\\b,c"]
+    ]);
+  });
+
+  test("recognizes a directive after a quoted extension", () => {
+    expect([...parseCacheControl("extension=\"a,b\", no-store")]).to.eql([
+      ["extension", "a,b"],
+      ["no-store", ""]
+    ]);
+  });
+
+  test("parses quoted numeric values and embedded equals signs", () => {
+    expect([...parseCacheControl("max-age=\"60\", extension=\"a=b,c\"")]).to.eql([
+      ["max-age", "60"],
+      ["extension", "a=b,c"]
+    ]);
+  });
+
+  test("keeps the first occurrence of a directive", () => {
+    expect([...parseCacheControl(
+      "max-age=60, MAX-AGE=120"
+    )]).to.eql([
+      ["max-age", "60"]
+    ]);
+  });
+
+  test("ignores empty list elements", () => {
+    expect([...parseCacheControl(
+      ", max-age=60, , no-cache,"
+    )]).to.eql([
+      ["max-age", "60"],
+      ["no-cache", ""]
+    ]);
+  });
+});
