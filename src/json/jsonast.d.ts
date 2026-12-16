@@ -1,4 +1,5 @@
 import type { Data, Position } from "unist";
+import type { JsonWarning } from "./jsonast-util.d.ts";
 
 export type JsonNullNode = {
   type: string;
@@ -208,6 +209,12 @@ export type JsonDocumentNode<S extends JsonParseStatus = JsonParseStatus> = {
    * allowed.
    */
   comments: JsonCommentNode[];
+  /**
+   * What the parser warned about, like a property name an object has more
+   * than once, so a document that's retrieved and parsed has them too. Only
+   * on a document from the parser.
+   */
+  warnings?: JsonWarning[];
   /** The document's URL, which its nodes' locations start with */
   url: string;
   data?: Data;

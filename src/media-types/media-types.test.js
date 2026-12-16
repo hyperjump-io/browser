@@ -140,6 +140,12 @@ describe("media types", () => {
       expect(document.children[0].location).to.equal("https://example.com/main#");
     });
 
+    test("a document keeps what the parser warned about", async () => {
+      const document = await mediaType.parse({ text: async () => `{ "a": 1, "a": 2 }`, url: "https://example.com/main" });
+      expect(document.status).to.equal("success");
+      expect(document.warnings).toMatchObject([{ source: "json", ruleId: "duplicate-property-name", actual: "a" }]);
+    });
+
     test("a syntax error rejects with where it is, and the error as its cause", async () => {
       const parsing = mediaType.parse({ text: async () => `{\n  "a": 1,\n}`, url: "https://example.com/main" });
       await expect(parsing).rejects.toThrow(SyntaxError);

@@ -37,6 +37,7 @@ export const fromJson = (json, url, options = {}) => {
     status: status,
     children: [node],
     comments: comments,
+    warnings: warnings,
     url: documentUrl
   });
   return { document, errors, warnings };

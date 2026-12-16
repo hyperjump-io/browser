@@ -34,6 +34,7 @@ export const fromJref = (jref, url, options = {}) => {
     status: referenceErrors.length === 0 ? result.status : "failure",
     children: [result.node],
     comments: result.comments,
+    warnings: result.warnings,
     url: documentUrl,
     anchors: {}
   });

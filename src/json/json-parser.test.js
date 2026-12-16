@@ -1125,6 +1125,7 @@ describe("duplicate property names", () => {
       actual: "a"
     }]);
     expect(jsonWarningMessage(warnings[0])).to.equal("'a' is a property of this object more than once");
+    expect(document.warnings).to.equal(warnings);
   });
 
   test("each later one is a warning", () => {

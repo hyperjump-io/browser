@@ -191,6 +191,22 @@ follow the nodes that have it, without reading the whole tree. `fromJref`
 returns the same warnings, and `rejsonParse` and `jrefParse` add them to the
 file as messages that aren't fatal.
 
+### Warnings on the document
+
+*Coming soon*
+
+The document has its warnings too, as `document.warnings`. A document that
+`browse` retrieves and parses keeps them, so you can report them without
+parsing it again:
+
+```typescript
+const { document } = await browse(session, "https://example.com/doc.json");
+document.warnings; // [{ ruleId: "duplicate-property-name", actual: "a", ... }]
+```
+
+Only a document from the parser has them. One you build yourself doesn't
+need to.
+
 ## Read the AST
 
 Each node has a `jsonType`, a `location`, and a `position`. The `location` is a

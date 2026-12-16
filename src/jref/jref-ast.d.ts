@@ -1,5 +1,6 @@
 import type { Data, Position } from "unist";
 import type { JrefReferenceNode, JsonCommentNode, JsonErrorNode, JsonNode, JsonObjectNode, JsonParseStatus, JsonStatusChildren } from "../json/jsonast.d.ts";
+import type { JsonWarning } from "../json/jsonast-util.d.ts";
 
 /**
  * A JRef reference: a `JrefReferenceNode` whose child is the
@@ -56,6 +57,8 @@ export type JrefDocumentNode<S extends JsonParseStatus = JsonParseStatus> = {
   children: JsonStatusChildren<S, JrefNode, JrefTolerantNode | JrefInvalidReferenceNode>;
   /** See `JsonDocumentNode` */
   comments: JsonCommentNode[];
+  /** See `JsonDocumentNode` */
+  warnings?: JsonWarning[];
   url: string;
   /**
    * The names a fragment can be, with the JSON Pointer each identifies.
