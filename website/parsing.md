@@ -193,7 +193,7 @@ file as messages that aren't fatal.
 
 ### Warnings on the document
 
-*Coming soon*
+*Added in v2.3.0*
 
 The document has its warnings too, as `document.warnings`. A document that
 `browse` retrieves and parses keeps them, so you can report them without
