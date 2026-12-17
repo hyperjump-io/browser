@@ -51,11 +51,11 @@ runs in linear time.
     reading the whole tree.
 - The document has the parser's warnings, as `warnings`, next to
   `comments`, so a document from a media type keeps them: `browse` returns
-  only the document, and `lint` in `json-schema` reports a retrieved
-  document's warnings from it. `fromJson` still returns them too. It's
-  optional, because only the parser makes it. Rejected: rebuilding the
-  warnings from `duplicateNames`, which would put the parser's job in
-  every reader.
+  a target, not the parse result, and an application that reports a
+  retrieved document's warnings gets them from the document. `fromJson`
+  still returns them too. It's optional, because only the parser makes it.
+  Rejected: rebuilding the warnings from `duplicateNames`, which would put
+  the parser's job in every reader.
 
 ## Transforming
 
