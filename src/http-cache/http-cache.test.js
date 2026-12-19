@@ -20,6 +20,10 @@ const routes = {
     response.setHeader("cache-control", "max-age=60");
     response.end("cached for a minute");
   },
+  "/quoted-extension": (_request, response) => {
+    response.setHeader("cache-control", "max-age=60, extension=\"a,no-store,b\"");
+    response.end("cacheable response");
+  },
   "/no-store": (_request, response) => {
     response.setHeader("cache-control", "no-store");
     response.end("never cached");
@@ -152,6 +156,17 @@ describe("the HTTP cache", () => {
       advance(31);
       expect((await get("/max-age")).cache, "stale without a validator, so fetched again").to.equal("miss");
       expect(hits("/max-age")).to.equal(2);
+    } finally {
+      await server.close();
+    }
+  });
+
+  test("doesn't treat a quoted extension value as a directive", async () => {
+    const { server, get, hits } = await setup();
+    try {
+      expect((await get("/quoted-extension")).cache).to.equal("miss");
+      expect((await get("/quoted-extension")).cache).to.equal("hit");
+      expect(hits("/quoted-extension")).to.equal(1);
     } finally {
       await server.close();
     }

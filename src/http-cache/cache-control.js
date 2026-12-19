@@ -6,15 +6,40 @@
 export const parseCacheControl = (value) => {
   /** @type Map<string, string> */
   const directives = new Map();
-  for (const part of value?.split(",") ?? []) {
+  for (const part of splitDirectives(value ?? "")) {
     const [rawName, ...rest] = part.split("=");
     const name = rawName.trim().toLowerCase();
     if (name && !directives.has(name)) {
       const argument = rest.join("=").trim();
-      directives.set(name, argument.replace(/^"(.*)"$/, "$1"));
+      const quoted = /^"((?:[^"\\]|\\.)*)"$/.exec(argument);
+      directives.set(name, quoted ? quoted[1].replace(/\\(.)/g, "$1") : argument);
     }
   }
   return directives;
+};
+
+/** @type (value: string) => string[] */
+const splitDirectives = (value) => {
+  /** @type string[] */
+  const parts = [];
+  let start = 0;
+  let quoted = false;
+
+  for (let index = 0; index < value.length; index++) {
+    const char = value[index];
+
+    if (quoted && char === "\\") {
+      index++;
+    } else if (char === "\"") {
+      quoted = !quoted;
+    } else if (!quoted && char === ",") {
+      parts.push(value.slice(start, index));
+      start = index + 1;
+    }
+  }
+
+  parts.push(value.slice(start));
+  return parts;
 };
 
 /** @type typeof API.varyMatches */
