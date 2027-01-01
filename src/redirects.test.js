@@ -187,6 +187,20 @@ describe("redirects", () => {
     }
   });
 
+  test("a Location's own fragment, even an empty one, replaces the request's", async () => {
+    const server = await redirectServer();
+    try {
+      const session = testHyperjump(defaultTransport(), { allow: [server.url] });
+      for (const [path, fragment] of [["/to-target", "#section"], ["/to-target-empty-fragment", "#"], ["/to-target-fragment", "#new"]]) {
+        const response = await session.fetch(`${server.url}${path}#section`);
+        expect(responseMeta(response).redirects?.at(-1), path).to.equal(`${server.url}/target${fragment}`);
+        expect(response.url, "a response's URL doesn't have a fragment").to.equal(`${server.url}/target`);
+      }
+    } finally {
+      await server.close();
+    }
+  });
+
   test("a Location that isn't a URL, or has a username or password, is a network error", async () => {
     const session = testHyperjump(fetcher((request) => new Response(null, {
       status: 302,
@@ -331,6 +345,9 @@ const redirectServer = async (otherOrigin) => startServer(async (request, respon
     "/chain/1": "/chain/2",
     "/chain/2": "../final",
     "/loop": "/loop",
+    "/to-target": "/target",
+    "/to-target-empty-fragment": "/target#",
+    "/to-target-fragment": "/target#new",
     "/to-file": "file:///etc/hostname",
     "/to-data": "data:text/plain,hi"
   };

@@ -292,6 +292,7 @@ describe("documents", () => {
       const pages = {
         "/to-bar": ["", { location: "/doc#/bar" }, 302],
         "/to-doc": ["", { location: "/doc" }, 302],
+        "/to-doc-empty-fragment": ["", { location: "/doc#" }, 302],
         "/doc": [`{ "foo": "foo", "bar": "bar" }`, jref],
         "/refers": [`{ "a": { "$ref": "/to-bar" } }`, jref]
       };
@@ -316,6 +317,12 @@ describe("documents", () => {
         const { session } = site(pages);
 
         expect(jsonValue((await browse(session, "https://a.test/to-doc#/foo")).node)).to.equal("foo");
+      });
+
+      test("a redirect with an empty one replaces the URL's own with none", async () => {
+        const { session } = site(pages);
+
+        expect((await browse(session, "https://a.test/to-doc-empty-fragment#/foo")).node.jsonType).to.equal("object");
       });
 
       test("a reference that's redirected leads to it", async () => {

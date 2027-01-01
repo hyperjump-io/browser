@@ -343,8 +343,8 @@ const retrieve = async (session, url, cause, priority) => {
     const responseUrl = new URL(response.url);
     responseUrl.hash = "";
     const redirects = responseMeta(response).redirects;
-    const landed = redirects && new URL(redirects[redirects.length - 1]).hash;
-    const fragment = landed ? landed.slice(1) : undefined;
+    const landed = redirects?.[redirects.length - 1];
+    const fragment = landed?.includes("#") ? new URL(landed).hash.slice(1) : undefined;
 
     if (!response.ok) {
       throw codedError(`'${relativeFileUrl(responseUrl.href)}' can't be used, because its response's status is ${response.status}`, { code: "ERR_HTTP_STATUS", status: response.status }, responseUrl.href);
