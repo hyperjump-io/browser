@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect, vi } from "vitest";
 import { compose, fetcher } from "../layers.js";
 import { defaultTransport } from "../transports/scheme-transport.js";
 import { responseMeta } from "../response-meta.js";
@@ -346,6 +346,10 @@ describe("the HTTP cache", () => {
       await get("/swr");
 
       const [stale, refresh] = events.filter(({ type }) => type === "start").map(({ record }) => record);
+      await vi.waitFor(() => {
+        expect(refresh.endTime).not.to.equal(undefined);
+      });
+
       expect(stale.cache).to.equal("stale");
       expect(stale.marks.map(({ name }) => name)).to.eql(["cache:background-revalidate"]);
       const ended = events.findIndex(({ type, record }) => type === "end" && record === stale);
@@ -354,7 +358,6 @@ describe("the HTTP cache", () => {
       expect(refresh.initiator).to.equal(stale);
       expect(refresh.priority).to.equal("low");
       expect(refresh.marks.map(({ name }) => name)).to.include("network:start");
-      expect(refresh.endTime).not.to.equal(undefined);
     } finally {
       await server.close();
     }
