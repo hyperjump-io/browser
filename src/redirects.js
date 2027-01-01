@@ -130,7 +130,9 @@ export const follow = async (stack, request, ctx, policy, added) => {
       if (!policy.schemes.includes(target.protocol)) {
         throw networkError(`'${relativeFileUrl(current.url)}' redirected to a ${target.protocol} URL, '${relativeFileUrl(target.href)}', which isn't allowed. Add the scheme to 'redirectSchemes' to allow it.`, { code: "ERR_UNSAFE_REDIRECT" }, target.href);
       }
-      if (!target.hash) {
+      // RFC 9110 §10.2.2: a Location without a fragment inherits the
+      // request's. One that ends with '#' has an empty fragment, not none.
+      if (!target.href.includes("#")) {
         target.hash = new URL(current.url).hash;
       }
       await check(current.url, target.href, ctx, policy);
