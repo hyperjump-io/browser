@@ -1,4 +1,5 @@
 import { contextUrl } from "#context-url";
+import { percentDecoded } from "./percent-decoded.js";
 
 /**
  * @import * as API from "./file-urls.d.ts"
@@ -28,10 +29,19 @@ export const relativeFileUrl = (url) => {
   const baseSegments = from.pathname.split("/").slice(0, -1);
   const targetSegments = target.pathname.split("/");
   let common = 0;
-  while (common < baseSegments.length && common < targetSegments.length - 1 && baseSegments[common] === targetSegments[common]) {
+  while (common < baseSegments.length && common < targetSegments.length - 1 && isSameName(baseSegments[common], targetSegments[common])) {
     common++;
   }
 
   const path = "../".repeat(baseSegments.length - common) + targetSegments.slice(common).join("/");
   return (path || "./") + target.search + target.hash;
 };
+
+/**
+ * Whether two segments of paths are the same file name. Node.js encodes
+ * characters in a path that the URL parser leaves, like `~`, so the same
+ * name can be written two ways.
+ *
+ * @type (a: string, b: string) => boolean
+ */
+const isSameName = (a, b) => a === b || (percentDecoded(a) ?? a) === (percentDecoded(b) ?? b);

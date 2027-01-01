@@ -1,5 +1,6 @@
 import { canRefer, referrerFor, refusedReferenceResponse } from "../file-references.js";
 import { relativeFileUrl } from "../file-urls.js";
+import { percentDecoded } from "../percent-decoded.js";
 import { codedError } from "../json/coded-error.js";
 import { jsonPointerGet } from "../json/jsonast-util.js";
 import { isJsonPointer } from "../json/json-pointer-syntax.js";
@@ -225,20 +226,6 @@ const referenced = async (session, url, from, priority) => {
  * @type (entry: Entry) => Cause
  */
 const causeOf = (entry) => entry.record ? { initiator: entry.record } : { referrer: entry.url };
-
-/**
- * A percent-encoded fragment, decoded, or `undefined` if it isn't
- * percent-encoded, like `/a%`
- *
- * @type (fragment: string) => string | undefined
- */
-const percentDecoded = (fragment) => {
-  try {
-    return decodeURIComponent(fragment);
-  } catch {
-    return undefined;
-  }
-};
 
 /** @type (priority: API.BrowseOptions["priority"]) => PrioritySignal */
 const prioritySignal = (priority) => priority instanceof PrioritySignal ? priority : PrioritySignal.of(priority ?? "auto");
