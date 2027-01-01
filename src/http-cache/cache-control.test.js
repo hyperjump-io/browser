@@ -78,4 +78,14 @@ describe("parseCacheControl", () => {
       ["no-cache", ""]
     ]);
   });
+
+  test.each([
+    ["a quote that never closes", "max-age=60, extension=\"abc, no-store"],
+    ["a quote inside a token", "max-age=60, extension=5\", no-store"],
+    ["a quote in a directive name", "max-age=60, ext\"ension, no-store"],
+    ["text after a quoted value", "max-age=60, extension=\"a\"b\", no-store"],
+    ["an unclosed quote before a quoted value", "extension=\"abc, no-store, other=\"a,b\""]
+  ])("recognizes a directive after %s", (_description, value) => {
+    expect(parseCacheControl(value).has("no-store")).to.equal(true);
+  });
 });

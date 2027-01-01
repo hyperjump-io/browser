@@ -18,29 +18,13 @@ export const parseCacheControl = (value) => {
   return directives;
 };
 
+// A comma in a quoted value doesn't end the directive. A `"` that doesn't
+// start a complete quoted value is an ordinary character, so a malformed value
+// can't hide the directives after it, like `no-store`.
+const directivePattern = /[^,="]*=\s*"(?:[^"\\]|\\.)*"\s*(?=,|$)|[^,]+/g;
+
 /** @type (value: string) => string[] */
-const splitDirectives = (value) => {
-  /** @type string[] */
-  const parts = [];
-  let start = 0;
-  let quoted = false;
-
-  for (let index = 0; index < value.length; index++) {
-    const char = value[index];
-
-    if (quoted && char === "\\") {
-      index++;
-    } else if (char === "\"") {
-      quoted = !quoted;
-    } else if (!quoted && char === ",") {
-      parts.push(value.slice(start, index));
-      start = index + 1;
-    }
-  }
-
-  parts.push(value.slice(start));
-  return parts;
-};
+const splitDirectives = (value) => value.match(directivePattern) ?? [];
 
 /** @type typeof API.varyMatches */
 export const varyMatches = (entry, requestHeaders) => {
