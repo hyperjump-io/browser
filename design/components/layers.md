@@ -35,7 +35,7 @@ it, is its meta (see
 - It's added to, not replaced (`setResponseMeta`), so each layer adds what
   it knows without knowing what the others said.
 - A cloned or rebuilt response doesn't have it, so `cloneResponse` and
-  `replaceBody` copy it.
+  `replaceBody` copy it. Both keep the response's URL and `redirected`.
 - `trackBody` is how a layer holds something as long as a transfer lasts,
   like a connection slot, so aborting frees what a layer holds.
 

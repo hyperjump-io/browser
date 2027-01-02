@@ -17,6 +17,22 @@ describe("response meta", () => {
     expect(responseMeta(copy).source).to.equal("http-cache");
   });
 
+  test("a clone keeps the response URL and body", async () => {
+    const response = withUrl(new Response("a"), "https://example.com/a");
+    const copy = cloneResponse(response);
+
+    expect(copy.url).to.equal(response.url);
+    expect(await copy.text()).to.equal("a");
+    expect(await response.text()).to.equal("a");
+  });
+
+  test("a clone keeps the redirected state", () => {
+    const response = new Response("a");
+    Object.defineProperty(response, "redirected", { value: true });
+
+    expect(cloneResponse(response).redirected).to.equal(true);
+  });
+
   test("a response that was made gets a URL", () => {
     expect(withUrl(new Response("a"), "https://example.com/a").url).to.equal("https://example.com/a");
   });

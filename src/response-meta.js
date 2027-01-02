@@ -22,6 +22,12 @@ export const setResponseMeta = (response, meta) => {
 /** @type typeof API.cloneResponse */
 export const cloneResponse = (response) => {
   const copy = response.clone();
+  if (copy.url !== response.url) {
+    withUrl(copy, response.url);
+  }
+  if (copy.redirected !== response.redirected) {
+    Object.defineProperty(copy, "redirected", { value: response.redirected, configurable: true });
+  }
   copyMeta(response, copy);
   return copy;
 };

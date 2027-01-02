@@ -29,7 +29,7 @@ export const responseMeta: (response: Response) => Readonly<ResponseMeta>;
 /** Add to what's known about a response. Returns the response. */
 export const setResponseMeta: (response: Response, meta: ResponseMeta) => Response;
 
-/** `response.clone()`, and the clone gets the response's meta */
+/** Clone a response, keeping its URL, `redirected`, and meta. */
 export const cloneResponse: (response: Response) => Response;
 
 /**
